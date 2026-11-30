@@ -32,6 +32,12 @@ def aplicar_dablin(g):
     """Al final de csdr/chain/dablin.py: cambia Dablin por la versión estéreo."""
     hd_estereo = nativo()
     if hd_estereo is not None:          # 1.2.130 o posterior: por el estéreo propio de OpenWebRX
+        if "Downmix" not in g and "DablinModule" in g:
+            # 1.2.132 o posterior: OpenWebRX ya pasa el estéreo de dablin; solo hay que
+            # declarar bien lo que saca el dablin instalado (cambia según su versión)
+            from .dab_nativo import arreglar_dablin_132
+            arreglar_dablin_132(g)
+            return
         from .dab_nativo import clase_dablin_nativa
         g["Dablin"] = clase_dablin_nativa(g["Dablin"], hd_estereo)
         return

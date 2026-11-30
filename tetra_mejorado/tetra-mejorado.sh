@@ -20,7 +20,7 @@ SILENCIOSO=""; FORZAR=""
 for a in "${@:2}"; do
   case "$a" in --silencioso) SILENCIOSO=1;; --forzar) FORZAR=1;; esac
 done
-PROBADAS="1.2.130"
+PROBADAS="1.2.130 1.2.132"
 ORIGEN="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 [ -d "$ORIGEN/owrx_tetraea7cl" ] || ORIGEN=/usr/local/share/owrx-tetramejorado
 say() { [ -n "$SILENCIOSO" ] || echo "$@"; }

@@ -1,0 +1,10 @@
+--- /tmp/reap132/o/usr/lib/python3/dist-packages/owrx/controllers/clients.py
++++ /usr/lib/python3/dist-packages/owrx/controllers/clients.py
+@@ -49,6 +49,7 @@
+                                 <option value="360">6 hours</option>
+                                 <option value="720">12 hours</option>
+                                 <option value="1440">1 day</option>
++                                <option value="43200">30 days</option>
+                                 <option value="1000000000">forever</option>
+                             </select>
+                         </td>

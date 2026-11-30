@@ -1,5 +1,9 @@
 # fm_calidad (fm-calidad) · cambios
 
+## 1.2.132 · 2026-11-30
+- Probado en OpenWebRX+ 1.2.132: añadida a las versiones probadas (sin otros cambios).
+
+
 ## 1.2 · 2026-11-21
 - Arreglo: al parar la cadena de un oyente (cambio de perfil o de modo, oyente que se va) el hilo
   del audio NFM podía escribir cuando OpenWebRX ya había quitado la salida y dejaba en el registro

@@ -42,6 +42,55 @@ class AEstereo(ThreadModule):
                 continue
 
 
+_VERSION_DABLIN = None
+
+
+def version_dablin():
+    """Versión del dablin instalado, como tupla (1, 14). (0, 0) si no se sabe."""
+    global _VERSION_DABLIN
+    if _VERSION_DABLIN is None:
+        import re
+        import subprocess
+        try:
+            r = subprocess.run(["dablin", "-h"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               stdin=subprocess.DEVNULL, timeout=10)
+            m = re.search(rb"DABlin v(\d+)\.(\d+)", r.stdout)
+            _VERSION_DABLIN = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+        except Exception:
+            _VERSION_DABLIN = (0, 0)
+    return _VERSION_DABLIN
+
+
+def arreglar_dablin_132(g):
+    """OpenWebRX+ 1.2.132 declara que dablin saca estéreo en 16 bits (COMPLEX_SHORT), cosa que
+    solo hace Dablin 1.16 o posterior. Dablin 1.14 y 1.15 (los de Debian y Ubuntu) sacan estéreo
+    en float: leído como 16 bits sale ruido. El pycsdr del repositorio (0.18.45) no deja declarar
+    un programa externo con salida COMPLEX_FLOAT, así que, como en la 1.2.130, dablin se declara
+    FLOAT y detrás va AEstereo, que lo entrega como estéreo (COMPLEX_FLOAT) a OpenWebRX.
+    Con Dablin 1.16 o posterior no se toca nada."""
+    if version_dablin() >= (1, 16):
+        return
+    from pycsdr.modules import ExecModule
+
+    DablinModuleOriginal = g["DablinModule"]
+    DablinOriginal = g["Dablin"]
+
+    class DablinModuleFloat(DablinModuleOriginal):
+        def __init__(self):
+            self.serviceId = 0
+            ExecModule.__init__(self, Format.CHAR, Format.FLOAT, self._buildArgs())
+
+    class DablinEstereo(DablinOriginal):
+        def __init__(self, outputRate: int = 48000):
+            super().__init__(outputRate)
+            self.append(AEstereo())
+
+    for c in (DablinModuleFloat, DablinEstereo):
+        c.__name__ = c.__qualname__ = c.__name__.replace("Float", "").replace("Estereo", "")
+    g["DablinModule"] = DablinModuleFloat
+    g["Dablin"] = DablinEstereo
+
+
 def clase_dablin_nativa(DablinOriginal, HdStereo):
     class DablinEstereo(DablinOriginal, HdStereo):
         def __init__(self, outputRate: int = 48000):

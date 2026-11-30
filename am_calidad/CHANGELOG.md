@@ -1,5 +1,9 @@
 # am_calidad (am-calidad) · cambios
 
+## 1.2.132 · 2026-11-30
+- Probado en OpenWebRX+ 1.2.132: añadida a las versiones probadas (sin otros cambios).
+
+
 ## 1.0 · 2026-11-21
 - AM de cada oyente sin decodificador con AGC por portadora: baja la ganancia en el acto al abrir
   el squelch con una portadora fuerte (se acaba el golpe saturado) y no bombea con la voz.

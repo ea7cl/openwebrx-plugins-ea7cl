@@ -2,7 +2,8 @@
 # Instala reaplicar_ea7cl (EA7CL): vuelve a poner tus cambios en archivos de OpenWebRX+ tras cada actualización.
 # Se ejecuta desde la carpeta reaplicar_ea7cl/ del repositorio (o una copia suya en el servidor):
 #   sudo bash scripts/reaplicar_ea7cl-install.sh
-# Instala el programa, el aviso de apt, sessionstats.py y los cambios guardados de OpenWebRX 1.2.130.
+# Instala el programa, el aviso de apt, sessionstats.py y los cambios guardados de OpenWebRX
+# (los de la 1.2.132; en una 1.2.130 se usan los de la 1.2.130).
 # NO cambia ningún archivo de OpenWebRX: al final dice qué cambios faltan; ponerlos es
 #   sudo reaplicar_ea7cl aplicar        (reinicia OpenWebRX)
 set -e
@@ -15,7 +16,11 @@ OWRX=${OWRX:-/usr/lib/python3/dist-packages/owrx}
 COPIAS=${COPIAS:-/var/backups/reaplicar-ea7cl}
 TS=$(date +%Y%m%d-%H%M%S)
 VER="$(dpkg-query -W -f='${Version}' openwebrx 2>/dev/null || echo desconocida)"
-CAMBIOS="$AQUI/cambios-1.2.130"
+case "$VER" in
+    1.2.130*) GUARDADOS=1.2.130 ;;
+    *)        GUARDADOS=1.2.132 ;;
+esac
+CAMBIOS="$AQUI/cambios-$GUARDADOS"
 
 for f in "$AQUI/reaplicar_ea7cl" "$AQUI/99owrx-reaplicar-ea7cl" "$AQUI/propios/sessionstats.py" "$CAMBIOS/parches"; do
     [ -e "$f" ] || { echo "Falta $f: ejecútalo desde la carpeta reaplicar_ea7cl completa" >&2; exit 1; }
@@ -23,8 +28,8 @@ done
 command -v patch >/dev/null || { echo "Falta el programa patch: sudo apt install patch" >&2; exit 1; }
 [ -d "$OWRX" ] || { echo "No encuentro OpenWebRX en $OWRX" >&2; exit 1; }
 case "$VER" in
-    1.2.130*) ;;
-    *) echo "AVISO: OpenWebRX es la $VER y los cambios guardados son de la 1.2.130."
+    1.2.130*|1.2.132*) echo "OpenWebRX $VER: se usan los cambios guardados de la $GUARDADOS" ;;
+    *) echo "AVISO: OpenWebRX es la $VER y los cambios guardados son de la $GUARDADOS."
        echo "       Se instalan igual; los que no encajen saldrán como NO ENCAJA y no se tocan." ;;
 esac
 

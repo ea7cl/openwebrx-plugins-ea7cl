@@ -25,7 +25,7 @@ for a in "${@:2}"; do
 done
 # Versiones de OpenWebRX+ en las que se ha probado. En otras NO se aplica. --forzar lo aplica
 # igualmente (solo para pruebas).
-PROBADAS="1.2.128 1.2.130"
+PROBADAS="1.2.128 1.2.130 1.2.132"
 ORIGEN="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 # si se ejecuta la copia instalada, los archivos están en /usr/local/share/owrx-estereo
 [ -d "$ORIGEN/owrx_estereo" ] || ORIGEN=/usr/local/share/owrx-estereo

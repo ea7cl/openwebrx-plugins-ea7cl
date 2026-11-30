@@ -1,0 +1,15 @@
+--- /tmp/reap132/o/usr/lib/python3/dist-packages/htdocs/lib/Waterfall.js
++++ /usr/lib/python3/dist-packages/htdocs/lib/Waterfall.js
+@@ -85,10 +85,10 @@
+ Waterfall.updateSliders = function() {
+     $('#openwebrx-waterfall-color-max')
+         .val(this.levels.max)
+-        .attr('title', 'Waterfall maximum level (' + Math.round(this.levels.max) + ' dB)');
++        .attr('title', 'Nivel máximo de cascada (' + Math.round(this.levels.max) + ' dB)');
+     $('#openwebrx-waterfall-color-min')
+         .val(this.levels.min)
+-        .attr('title', 'Waterfall minimum level (' + Math.round(this.levels.min) + ' dB)');
++        .attr('title', 'Nivel mínimo de cascada (' + Math.round(this.levels.min) + ' dB)');
+ };
+ 
+ // Update automatic min/max levels.

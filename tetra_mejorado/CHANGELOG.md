@@ -1,5 +1,9 @@
 # tetra_mejorado (tetra-mejorado) · cambios
 
+## 1.2.132 · 2026-11-30
+- Probado en OpenWebRX+ 1.2.132: añadida a las versiones probadas (sin otros cambios).
+
+
 ## 1.0 · 2026-11-25
 - Panel TETRA con las 4 casillas TS1-TS4 (tetrarx numera 0-3); en verde las que tienen voz. El
   original enseñaba el tipo de trama como «TS» y ocultaba los valores 0 (nunca salía TS0).

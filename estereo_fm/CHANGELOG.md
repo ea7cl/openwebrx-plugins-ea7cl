@@ -1,4 +1,13 @@
 # estereo_fm (owrx-estereo) · cambios
+
+## 2.3 · 2026-11-30
+- Arreglo del DAB en OpenWebRX+ **1.2.132**: esa versión espera Dablin 1.16 (estéreo en 16 bits) y
+  Debian/Ubuntu traen Dablin 1.14 (float), así que sonaba ruido. Con Dablin < 1.16 se declara la
+  salida como float y se pasa a estéreo; con Dablin 1.16 o posterior no se toca nada.
+- 1.2.132 añadida a las versiones probadas (el DRM estéreo ya va bien de serie).
+- Pruebas nuevas: `prueba_dab.py` (dablin falso 1.14/1.16) y `prueba_oyente.py` (oyente por WebSocket, sin sonido).
+- Instalado en la Pi y en el Ubuntu.
+
 ## 2.2 · 2026-11-25
 - La caja ESTÉREO/MONO con la barra L/R se ve siempre en BCFM, DAB y DRM; si no llega audio dice
   **SIN AUDIO** (antes solo aparecía con audio y parecía que faltaba).

@@ -32,7 +32,7 @@ guardar() {
   python3 -I - "$O" "$NUEVO" <<'PY'
 import os, sys, subprocess, shutil
 O, N = sys.argv[1], sys.argv[2]
-MARCAS = ("fm-calidad (EA7CL)", "am-calidad (EA7CL)", "owrx-estereo (EA7CL)")
+MARCAS = ("fm-calidad (EA7CL)", "am-calidad (EA7CL)", "owrx-estereo (EA7CL)", "tetra-mejorado (EA7CL)")
 TEXTO = ('.py', '.js', '.css', '.html', '.json', '.txt', '.svg')
 def nombre(f): return f.strip('/').replace('/', '%')
 for f in [l.strip() for l in open(os.path.join(O, '.lista')) if l.strip()]:

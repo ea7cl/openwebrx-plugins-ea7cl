@@ -1,6 +1,6 @@
 # owrx-estereo (EA7CL) · FM comercial, DAB+ y DRM en estéreo real para OpenWebRX+
 
-Probado en OpenWebRX+ **1.2.128** y **1.2.130** (Raspberry Pi 5 con Debian 12; Ubuntu 22.04).
+Probado en OpenWebRX+ **1.2.128**, **1.2.130** y **1.2.132** (Raspberry Pi 5 con Debian 12; Ubuntu 22.04).
 
 Instalar: `sudo bash estereo_fm-install.sh` · Quitar: `sudo bash estereo_fm-uninstall.sh` · Estado: `bash owrx-estereo.sh estado`.
 Cambios: [CHANGELOG.md](CHANGELOG.md).
@@ -62,7 +62,7 @@ No toca la configuración de OpenWebRX (`/etc/openwebrx`, `/var/lib/openwebrx`).
 ## Llevarlo a otro servidor (por ejemplo, un Ubuntu)
 
 Sirve para OpenWebRX+ **instalado con apt** (paquete `openwebrx`), no para la versión en Docker,
-y **solo en versiones probadas (1.2.128 y 1.2.130)**. En la 1.2.130 se usa el modo nativo (ver arriba).
+y **solo en versiones probadas (1.2.128, 1.2.130 y 1.2.132)**. En la 1.2.130 se usa el modo nativo (ver arriba).
 
 1. Copiar esta carpeta al servidor (por ejemplo, a `/tmp/owrx-estereo`).
 2. `bash owrx-estereo.sh estado` → debe decir dónde está OpenWebRX y "sin poner".
@@ -161,6 +161,7 @@ ejecuta dentro de él, si se publica conviene usar también la AGPL-3.0.
 
 ## Historial
 
+- **2.3** · DAB en la 1.2.132 con Dablin 1.14 (esa versión espera Dablin 1.16 y sonaba ruido).
 - **2.2** · Caja L/R siempre visible en BCFM, DAB y DRM («SIN AUDIO» si no llega audio). Arreglo
   de la detección de Dream 2.2 de OpenWebRX (el panel de estado DRM no se coloreaba).
 - **2.1** · DRM estéreo (`drm.py`); arregla también el fallo de la 1.2.131 en DRM.

@@ -23,7 +23,7 @@ import threading
 import numpy as np
 from csdr.module import ThreadModule
 from csdr.chain.demodulator import DialFrequencyReceiver
-from pycsdr.modules import DcBlock, Agc, Gain
+from pycsdr.modules import AmDemod, DcBlock, Agc, Gain
 from pycsdr.types import Format, AgcProfile
 
 PASO_ALTO = 250.0
@@ -36,6 +36,7 @@ LIM_RODILLA = 0.6
 LIM_TECHO = 0.75
 TRAMO_S = 0.01         # tramos de 10 ms
 DEPURAR = False        # True: cada 5 s apunta en el registro el pico y la ganancia (solo pruebas)
+PARA_OYENTE = threading.local()   # 1.1: activo mientras OpenWebRX crea el demodulador de un oyente
 
 
 def paso_bajo_para(frecuencia):
@@ -176,8 +177,15 @@ def crear_clase(AmBase):
             self.agcProfile = agcProfile
             self.sampleRate = 12000
             self.frecuencia = None
-            self.alta = False                       # al nacer: cadena original
-            super().__init__(agcProfile)
+            if getattr(PARA_OYENTE, "activo", False):
+                # 1.1: la Am de un oyente nace ya con el audio nuevo. Antes nacía original y se le
+                # cambiaban 2 piezas con la cadena en marcha; csdr podía quedarse esperando para
+                # siempre al parar una y dejaba un oyente fantasma.
+                self.alta = True
+                super(AmBase, self).__init__([AmDemod()] + self._piezas())
+            else:                                   # servicios de fondo: cadena original
+                self.alta = False
+                super().__init__(agcProfile)
 
         def setSampleRate(self, sampleRate: int) -> None:
             if sampleRate == self.sampleRate:
@@ -200,16 +208,20 @@ def crear_clase(AmBase):
             self.alta = alta
             self._rehacer()
 
-        def _rehacer(self):
+        def _piezas(self):
+            """Las 2 piezas que van detrás de AmDemod."""
             if self.alta:
-                self.replace(1, AudioAm(self.sampleRate, self.frecuencia))
-                self.replace(2, Gain(Format.FLOAT, 1.0))   # ocupa el sitio del AGC sin tocar nada
-            else:                                   # igual que la Am original
-                agc = Agc(Format.FLOAT)
-                agc.setProfile(self.agcProfile)
-                agc.setInitialGain(200)
-                self.replace(1, DcBlock())
-                self.replace(2, agc)
+                return [AudioAm(self.sampleRate, self.frecuencia),
+                        Gain(Format.FLOAT, 1.0)]    # ocupa el sitio del AGC sin tocar nada
+            agc = Agc(Format.FLOAT)                 # igual que la Am original
+            agc.setProfile(self.agcProfile)
+            agc.setInitialGain(200)
+            return [DcBlock(), agc]
+
+        def _rehacer(self):
+            # solo con un decodificador o al cambiar la velocidad del audio (poco frecuente)
+            for i, w in enumerate(self._piezas(), 1):
+                self.replace(i, w)
 
     Am.__qualname__ = AmBase.__qualname__
     Am.__module__ = AmBase.__module__

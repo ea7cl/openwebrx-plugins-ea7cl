@@ -14,10 +14,12 @@
 import logging
 import numpy as np
 from csdr.module import ThreadModule
-from pycsdr.modules import NfmDeemphasis, FractionalDecimator, Agc, Limit
+import threading
+from pycsdr.modules import FmDemod, NfmDeemphasis, FractionalDecimator, Agc, Limit
 from pycsdr.types import Format, AgcProfile
 
 IF_HQ = 48000          # velocidad de la FI para demodular
+PARA_OYENTE = threading.local()   # 1.3: activo mientras OpenWebRX crea el demodulador de un oyente
 AUDIO_LO = 290.0       # paso banda del audio (Hz); 1.0: 200
 AUDIO_HI = 4000.0
 AUDIO_TAPS = 511       # largo del filtro (a 12 kHz, 21 ms de retardo); 1.0: 201
@@ -116,8 +118,16 @@ def crear_clase(NFmBase):
 
         def __init__(self, sampleRate: int, agcProfile: AgcProfile = AgcProfile.SLOW):
             self.agcProfile = agcProfile
-            self.ifRate = sampleRate                    # al nacer: cadena original
-            super().__init__(sampleRate, agcProfile)
+            if getattr(PARA_OYENTE, "activo", False) and IF_HQ > sampleRate:
+                # 1.3: la NFm de un oyente nace ya en alta calidad. Antes nacía original y se le
+                # cambiaban 3 piezas con la cadena en marcha; csdr podía quedarse esperando para
+                # siempre al parar una (1 de cada pocos miles) y dejaba un oyente fantasma.
+                self.sampleRate = sampleRate
+                self.ifRate = IF_HQ
+                super(NFmBase, self).__init__([FmDemod()] + self._piezas())
+            else:                                       # servicios de fondo: cadena original
+                self.ifRate = sampleRate
+                super().__init__(sampleRate, agcProfile)
 
         def esAltaCalidad(self):
             return self.ifRate > self.sampleRate
@@ -134,19 +144,22 @@ def crear_clase(NFmBase):
             self.sampleRate = sampleRate
             self._rehacer()
 
-        def _rehacer(self):
+        def _piezas(self):
+            """Las 3 piezas que van detrás de FmDemod."""
             if self.esAltaCalidad():
-                nuevos = [
+                return [
                     NfmDeemphasis(self.ifRate),
                     FractionalDecimator(Format.FLOAT, self.ifRate / self.sampleRate, prefilter=True),
                     AudioNfm(self.sampleRate),
                 ]
-            else:                                       # igual que la NFm original
-                agc = Agc(Format.FLOAT)
-                agc.setProfile(self.agcProfile)
-                agc.setMaxGain(3)
-                nuevos = [Limit(Format.FLOAT), NfmDeemphasis(self.sampleRate), agc]
-            for i, w in enumerate(nuevos, 1):
+            agc = Agc(Format.FLOAT)                     # igual que la NFm original
+            agc.setProfile(self.agcProfile)
+            agc.setMaxGain(3)
+            return [Limit(Format.FLOAT), NfmDeemphasis(self.sampleRate), agc]
+
+        def _rehacer(self):
+            # solo con un decodificador o al cambiar la velocidad del audio (poco frecuente)
+            for i, w in enumerate(self._piezas(), 1):
                 self.replace(i, w)
 
     NFm.__qualname__ = NFmBase.__qualname__

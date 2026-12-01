@@ -15,10 +15,27 @@ def aplicar_analog(g):
 
 def aplicar_dsp(g):
     """Al final de owrx/dsp.py: la Am de cada oyente usa el audio nuevo si no hay decodificador."""
+    from owrx_amcalidad.am import PARA_OYENTE
     C = g["ClientDemodulatorChain"]
     if getattr(C, "_amcalidad", False):
         return
     C._amcalidad = True
+
+    # 1.1: el demodulador que crea OpenWebRX para un oyente (DspManager) nace ya con el audio nuevo;
+    # los de los servicios de fondo no pasan por aquí y siguen siendo los originales.
+    D = g.get("DspManager")
+    if D is not None and not getattr(D, "_amcalidad", False):
+        D._amcalidad = True
+        orig_get = D._getDemodulator
+
+        def _getDemodulator(self, *a, **k):
+            PARA_OYENTE.activo = True
+            try:
+                return orig_get(self, *a, **k)
+            finally:
+                PARA_OYENTE.activo = False
+        _getDemodulator.__name__ = "_getDemodulator"
+        D._getDemodulator = _getDemodulator
 
     def _sincronizar(self):
         d = getattr(self, "demodulator", None)

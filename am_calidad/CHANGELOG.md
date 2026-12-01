@@ -1,5 +1,16 @@
 # am_calidad (am-calidad) · cambios
 
+## 1.1 · 2026-12-01
+- Arreglo de oyentes fantasma: la cadena de cada oyente nacía con la pieza original y nada más
+  entrar se le cambiaban 2 piezas (audio y ganancia) con la cadena ya en marcha. Al parar una pieza, csdr
+  podía quedarse esperando para siempre (1 de cada pocos miles de entradas): el oyente no se borraba
+  nunca y ocupaba una plaza.
+  Ahora la cadena del oyente nace ya con el audio nuevo (0 cambios de piezas al entrar).
+  Los servicios de fondo siguen con la cadena original. El sonido no cambia.
+- Probado en la Pi: 2000 entradas simuladas sin ningún cambio de piezas; tono de 1 kHz correcto;
+  uso normal en NFM, AM, USB, LSB, WFM y BCFM; 2 tandas de 1000 oyentes que se van de golpe sin
+  fantasmas y sin hilos de más. Instalada en el receptor de EA7CL el 01-12-2026 a las 17:33.
+
 ## 1.2.132 · 2026-11-30
 - Probado en OpenWebRX+ 1.2.132: añadida a las versiones probadas (sin otros cambios).
 

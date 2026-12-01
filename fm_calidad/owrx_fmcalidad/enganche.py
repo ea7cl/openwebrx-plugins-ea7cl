@@ -20,11 +20,27 @@ def _es_hq(demod):
 def aplicar_dsp(g):
     """Al final de owrx/dsp.py: el selector entrega 48 kHz a la NFm de cada oyente
     cuando no hay decodificador secundario."""
-    from owrx_fmcalidad.nfm import IF_HQ
+    from owrx_fmcalidad.nfm import IF_HQ, PARA_OYENTE
     C = g["ClientDemodulatorChain"]
     if getattr(C, "_fmcalidad", False):
         return
     C._fmcalidad = True
+
+    # 1.3: el demodulador que crea OpenWebRX para un oyente (DspManager) nace ya en alta calidad;
+    # los de los servicios de fondo no pasan por aquí y siguen siendo los originales.
+    D = g.get("DspManager")
+    if D is not None and not getattr(D, "_fmcalidad", False):
+        D._fmcalidad = True
+        orig_get = D._getDemodulator
+
+        def _getDemodulator(self, *a, **k):
+            PARA_OYENTE.activo = True
+            try:
+                return orig_get(self, *a, **k)
+            finally:
+                PARA_OYENTE.activo = False
+        _getDemodulator.__name__ = "_getDemodulator"
+        D._getDemodulator = _getDemodulator
     orig_sel = C._getSelectorOutputRate
 
     def _getSelectorOutputRate(self):

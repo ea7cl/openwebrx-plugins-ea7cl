@@ -1,7 +1,9 @@
 #!/bin/bash
 # Bloquea redes enteras por su numero de AS (EA7CL)
 # Para anadir otra red, pon su numero en ASNS separado por un espacio
-ASNS="212238 60068 51430 9009 205016"
+ASNS="212238 60068 51430 9009 205016 45090"
+# IPs sueltas (robots), separadas por un espacio
+IPS="217.146.67.4"
 CONJUNTO="redes_bloqueadas"
 DIR=/home/ea7cl/redes_bloqueadas
 mkdir -p "$DIR"
@@ -35,6 +37,7 @@ PY
     echo "AS$AS: NO hay lista, esta red no se bloquea"
   fi
 done
+for IP in $IPS; do ipset add "$CONJUNTO" "$IP" -exist; echo "IP suelta bloqueada: $IP"; done
 iptables -C INPUT -m set --match-set "$CONJUNTO" src -j DROP 2>/dev/null || \
   iptables -I INPUT 1 -m set --match-set "$CONJUNTO" src -j DROP
 echo "Total: $TOTAL bloques bloqueados"

@@ -32,6 +32,8 @@ Plugins.listeners.state = {
 	generation: 0,
 	sessionId: null,
 	presences: [],
+	servidor: null,
+	servidorEn: 0,
 	lastPayload: '',
 	lastTrackAt: 0,
 	candidatePayload: '',
@@ -419,6 +421,100 @@ Plugins.listeners._formatDuration = function (isoDate) {
 	return Math.floor(seconds / 86400) + 'd ' + Math.floor((seconds % 86400) / 3600) + 'h';
 };
 
+// EA7CL v1.7: cada cuantos milisegundos se pide la lista de clientes al servidor
+Plugins.listeners.LEER_SERVIDOR_MS = 5000;
+
+// EA7CL v1.7: el servidor (owrx_oyentes) da todos los clientes que cuenta, tambien
+// los que no publican su presencia (programas, navegadores que bloquean Supabase...)
+Plugins.listeners._leerServidor = function () {
+	var self = this;
+	return fetch('metrics.json', {cache: 'no-store'}).then(function (response) {
+		return response.json();
+	}).then(function (data) {
+		var lista = data && data.openwebrx && data.openwebrx.oyentes;
+		if (!Array.isArray(lista)) throw new Error('sin lista');
+		self.state.servidor = lista;
+		self.state.servidorEn = Date.now();
+		self._render();
+	}).catch(function () {
+		// sin lista del servidor desde hace 30 s: como antes, solo las presencias
+		if (Date.now() - self.state.servidorEn > 30000 && self.state.servidor) {
+			self.state.servidor = null;
+			self._render();
+		}
+	});
+};
+
+Plugins.listeners._nombreModo = function (id) {
+	var modo = id && window.Modes && Modes.findByModulation ? Modes.findByModulation(id) : null;
+	return this._shortText(modo && modo.name ? modo.name : String(id || '').toUpperCase(), 40);
+};
+
+Plugins.listeners._filaServidor = function (o) {
+	var frecuencia = this._number(o.frec);
+	// en CW la pagina muestra la frecuencia del tono, no la de la portadora
+	if (frecuencia !== null && o.modo === 'cw' && window.UI && UI.getCwOffset) frecuencia += UI.getCwOffset();
+	var corte = o.corte || [];
+	return {
+		receiver_id: this._receiverId(),
+		receiver_name: this._receiverName(),
+		receiver_url: '',
+		profile_key: this._shortText(o.perfil, 160),
+		profile_name: this._shortText(o.nombre, 100) || 'Perfil',
+		frequency: frecuencia || 0,
+		mode_id: this._shortText(o.modo, 40),
+		mode: this._nombreModo(o.modo) || '—',
+		underlying_mode_id: this._shortText(o.base, 40),
+		underlying_mode: this._shortText(String(o.base || '').toUpperCase(), 40),
+		filter_low: this._number(corte[0]),
+		filter_high: this._number(corte[1]),
+		tuned_since: new Date(this.state.servidorEn - (Number(o.segundos) || 0) * 1000).toISOString(),
+		country: this._countryCode(o.pais),
+		city: ''
+	};
+};
+
+// EA7CL v1.7: los oyentes de este receptor son los que dice el servidor; de las
+// presencias se toma lo que el servidor no sabe (la localidad)
+Plugins.listeners._lista = function () {
+	var self = this;
+	if (!this.state.servidor) return this.state.presences;
+	var id = this._receiverId();
+	var libres = [];
+	var resto = [];
+	this.state.presences.forEach(function (p) { (p.receiver_id === id ? libres : resto).push(p); });
+	var filas = this.state.servidor.map(function (o) { return self._filaServidor(o); });
+	var mismoSitio = function (p, f) {
+		return p.profile_key === f.profile_key && (!p.country || !f.country || p.country === f.country);
+	};
+	// 1) misma sintonia
+	var casadas = filas.map(function (f) {
+		for (var i = 0; i < libres.length; i++) {
+			var p = libres[i];
+			if (mismoSitio(p, f) && p.mode_id === f.mode_id &&
+				Math.abs(p.frequency - f.frequency) <= (f.mode_id === 'cw' ? 1000 : 10)) {
+				return libres.splice(i, 1)[0];
+			}
+		}
+		return null;
+	});
+	// 2) acaba de cambiar de frecuencia: vale si no hay duda de quien es
+	filas.forEach(function (f, n) {
+		if (casadas[n]) {
+			if (!casadas[n].country) casadas[n] = Object.assign({}, casadas[n], {country: f.country});
+			filas[n] = casadas[n];
+			return;
+		}
+		var suyas = libres.filter(function (p) { return mismoSitio(p, f); });
+		if (suyas.length !== 1) return;
+		var dudas = filas.filter(function (g, m) { return !casadas[m] && mismoSitio(suyas[0], g); });
+		if (dudas.length !== 1) return;
+		f.country = suyas[0].country || f.country;
+		f.city = suyas[0].city;
+	});
+	return filas.concat(resto);
+};
+
 Plugins.listeners._groups = function () {
 	var receivers = Object.create(null);
 	// EA7CL: en este receptor los nombres se toman de esta pagina, no de lo que
@@ -426,7 +522,7 @@ Plugins.listeners._groups = function () {
 	var localId = this._receiverId();
 	var localName = this._receiverName();
 	var localProfiles = this._localProfileNames();
-	this.state.presences.forEach(function (presence) {
+	this._lista().forEach(function (presence) {
 		var local = presence.receiver_id === localId;
 		var receiver = receivers[presence.receiver_id];
 		if (!receiver) {
@@ -572,7 +668,7 @@ Plugins.listeners._render = function () {
 	var receivers = this._groups();
 	var ids = Object.keys(receivers);
 	var localId = this._receiverId();
-	var total = this.state.presences.length;
+	var total = this._lista().length;
 	$('#owrx-listeners-total').text(total + (total === 1 ? ' oyente' : ' oyentes'));
 	$('#plugin-button-listeners')
 		.attr('data-count', total)
@@ -847,6 +943,9 @@ Plugins.listeners.init = async function () {
 		else if (r.right > ancho - 4) w.style.left = (left - (r.right - ancho + 4)) + 'px';
 	}, 1000);
 	this.state.pollTimer = setInterval(function () { self._publish(); }, 1000);
+	this._leerServidor();
+	setInterval(function () { if (!document.hidden) self._leerServidor(); }, self.LEER_SERVIDOR_MS);
+	document.addEventListener('visibilitychange', function () { if (!document.hidden) self._leerServidor(); });
 	this.state.renderTimer = setInterval(function () { self._render(); }, 30000);
 	$(document).on('server:config:after.listeners event:profile_changed.listeners', function () {
 		self._profileChanged();

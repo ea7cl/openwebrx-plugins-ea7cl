@@ -1,5 +1,13 @@
 # Cambios — listeners (LST) versión EA7CL
 
+## v1.7 — 3-dic-2026
+- LST enseña ya a **todos** los clientes que cuenta el servidor. Antes solo salían los navegadores que
+  publicaban su presencia en Supabase: faltaban los programas y las páginas que la bloquean.
+- Parte nueva en el servidor (`servidor/owrx_oyentes`, se pone con `scripts/oyentes-servidor.sh`): añade a
+  `/metrics.json` la lista con perfil, frecuencia, modo, filtro y país de cada cliente. Nunca la IP.
+- La localidad se sigue tomando de Supabase. Si el servidor no da la lista, LST funciona como antes.
+- Instalada en el servidor `openwebrx` el 03-12-2026 a las 18:57.
+
 ## v1.6 — 23-nov-2026
 - La ventana mide la pantalla real para quedarse dentro de ella. Con el doble receptor (DUAL), el MAIN cree que la pantalla es solo su mitad, y la ventana saltaba sola a esa mitad si se ponía encima del SUB.
 - Instalada en el servidor `openwebrx` el 23-11-2026 (copia de la v1.5 en `/home/ea7cl/listeners.bak-2026-11-23-1655`).

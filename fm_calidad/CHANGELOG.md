@@ -1,5 +1,11 @@
 # fm_calidad (fm-calidad) · cambios
 
+## 1.4 · 2026-12-03
+- Arreglo de caídas de OpenWebRX (SEGV): si se cerraba la cadena de un oyente mientras se procesaba su audio,
+  csdr borraba la memoria que se estaba leyendo y se caía todo el receptor. `pruebas/prueba_segv.py` lo provoca:
+  la 1.3 muere siempre; la 1.4 aguanta. El sonido no cambia.
+- Instalada en el receptor de EA7CL el 03-12-2026 a las 18:57.
+
 ## 1.3 · 2026-12-01
 - Arreglo de oyentes fantasma: la cadena de cada oyente nacía con la pieza original y nada más
   entrar se le cambiaban 3 piezas (de-énfasis, diezmado y audio) con la cadena ya en marcha. Al parar una pieza, csdr

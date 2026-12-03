@@ -1,5 +1,9 @@
 # am_calidad (am-calidad) · cambios
 
+## 1.2 · 2026-12-03
+- El mismo arreglo de caídas (SEGV) que fm_calidad 1.4. El sonido no cambia.
+- Instalada en el receptor de EA7CL el 03-12-2026 a las 18:57.
+
 ## 1.1 · 2026-12-01
 - Arreglo de oyentes fantasma: la cadena de cada oyente nacía con la pieza original y nada más
   entrar se le cambiaban 2 piezas (audio y ganancia) con la cadena ya en marcha. Al parar una pieza, csdr

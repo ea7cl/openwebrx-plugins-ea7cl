@@ -18,6 +18,10 @@ Autor del original: **0xAF (LZ2SLL)**, licencia MIT
 5. El país y la localidad se averiguan por IP en el navegador del oyente (geojs, ipwho.is,
    country.is o Cloudflare, por ese orden). Solo se envía el código del país y la ciudad, nunca la IP.
 
+6. Desde la v1.7, los oyentes de este receptor son los que cuenta el propio servidor (`/metrics.json`,
+   cada 5 s); de Supabase solo se toma su localidad. Para ponerlo: `sudo bash scripts/oyentes-servidor.sh aplicar`
+   (reinicia OpenWebRX). Para quitarlo: `sudo oyentes-servidor deshacer`.
+
 ## Modificaciones EA7CL
 
 Todas están dentro de `plugin/listeners.js` y `plugin/listeners.css`, marcadas con `EA7CL`.

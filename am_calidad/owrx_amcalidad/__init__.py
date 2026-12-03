@@ -1,2 +1,2 @@
 # am-calidad (EA7CL): AM de mejor calidad para OpenWebRX+ (AGC por portadora, filtro, limitador)
-VERSION = "1.1"
+VERSION = "1.2"

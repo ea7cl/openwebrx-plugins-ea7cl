@@ -1,2 +1,2 @@
 # fm-calidad (EA7CL): FM estrecha (NFM) de mejor calidad para OpenWebRX+
-VERSION = "1.3"
+VERSION = "1.4"

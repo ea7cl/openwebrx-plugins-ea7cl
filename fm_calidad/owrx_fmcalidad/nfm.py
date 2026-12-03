@@ -89,11 +89,14 @@ class AudioNfm(ThreadModule):
 
     def run(self):
         while self.doRun:
-            data = self.reader.read()
+            # el lector se guarda mientras se usan sus datos: si OpenWebRX cierra la cadena en ese
+            # momento, csdr borraba la memoria que se estaba leyendo y se caía todo (SEGV)
+            lector = self.reader
+            data = lector.read() if lector is not None else None
             if data is None:
                 self.doRun = False
                 break
-            x = np.frombuffer(data, dtype=np.float32)
+            x = np.frombuffer(data.tobytes(), dtype=np.float32)
             if len(x) == 0:
                 continue
             try:

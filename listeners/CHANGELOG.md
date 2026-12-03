@@ -1,5 +1,11 @@
 # Cambios — listeners (LST) versión EA7CL
 
+## v1.7.1 — 3-dic-2026
+- Si el oyente usa una VPN (Cloudflare WARP, iCloud), la base de países del servidor puede fallar: ahora
+  manda el país que da su navegador. Antes salía, por ejemplo, Canadá con un oyente de Málaga.
+- Si no se conoce la localidad, junto a la bandera se escribe el nombre del país.
+- Instalada en el servidor `openwebrx` el 03-12-2026 a las 21:34.
+
 ## v1.7 — 3-dic-2026
 - LST enseña ya a **todos** los clientes que cuenta el servidor. Antes solo salían los navegadores que
   publicaban su presencia en Supabase: faltaban los programas y las páginas que la bloquean.

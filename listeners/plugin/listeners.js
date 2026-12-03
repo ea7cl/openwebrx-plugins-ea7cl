@@ -498,6 +498,19 @@ Plugins.listeners._lista = function () {
 		}
 		return null;
 	});
+	// v1.7.1: misma sintonia pero otro pais. Con una VPN (Cloudflare WARP, iCloud) la
+	// base del servidor puede fallar: manda el pais que da el navegador del oyente
+	filas.forEach(function (f, n) {
+		if (casadas[n]) return;
+		for (var i = 0; i < libres.length; i++) {
+			var p = libres[i];
+			if (p.country && p.profile_key === f.profile_key && p.mode_id === f.mode_id &&
+				Math.abs(p.frequency - f.frequency) <= (f.mode_id === 'cw' ? 1000 : 10)) {
+				casadas[n] = libres.splice(i, 1)[0];
+				return;
+			}
+		}
+	});
 	// 2) acaba de cambiar de frecuencia: vale si no hay duda de quien es
 	filas.forEach(function (f, n) {
 		if (casadas[n]) {
@@ -510,6 +523,17 @@ Plugins.listeners._lista = function () {
 		var dudas = filas.filter(function (g, m) { return !casadas[m] && mismoSitio(suyas[0], g); });
 		if (dudas.length !== 1) return;
 		f.country = suyas[0].country || f.country;
+		f.city = suyas[0].city;
+		libres.splice(libres.indexOf(suyas[0]), 1);
+		casadas[n] = f;
+	});
+	// v1.7.1: lo mismo mientras cambia de frecuencia, si solo queda uno en el perfil
+	filas.forEach(function (f, n) {
+		if (casadas[n]) return;
+		var suyas = libres.filter(function (p) { return p.country && p.profile_key === f.profile_key; });
+		var dudas = filas.filter(function (g, m) { return !casadas[m] && g.profile_key === f.profile_key; });
+		if (suyas.length !== 1 || dudas.length !== 1) return;
+		f.country = suyas[0].country;
 		f.city = suyas[0].city;
 	});
 	return filas.concat(resto);
@@ -637,7 +661,8 @@ Plugins.listeners._renderReceiver = function (receiver, local) {
 					.attr('style', 'width:15px !important;height:11px !important;min-width:0 !important;max-width:15px !important;max-height:11px !important;flex:0 0 15px;object-fit:cover;margin:0;padding:0;')
 					.on('error', function () { $(this).replaceWith($('<span></span>').text(code)); });
 				item.append(img);
-				if (city && self.MOSTRAR_LOCALIDAD) item.append($('<span class="owrx-listeners__city"></span>').text(city));
+				// v1.7.1: sin localidad conocida, el nombre del pais
+				if (self.MOSTRAR_LOCALIDAD) item.append($('<span class="owrx-listeners__city"></span>').text(city || name));
 				if (n > 1) item.append($('<span class="owrx-listeners__country-count"></span>').text('\u00d7' + n));
 				flags.append(item);
 			});

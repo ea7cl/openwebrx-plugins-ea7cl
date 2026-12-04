@@ -43,6 +43,19 @@ def dablin_real():
     sys.exit(1)
 
 
+def muestra_de(programa):
+    # Dablin 1.16 o posterior saca el audio en 16 bits; 1.14 y 1.15, en float
+    try:
+        t = subprocess.run([programa, "-h"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, timeout=10).stdout
+        m = re.search(rb"DABlin v([0-9]+)[.]([0-9]+)", t)
+        if m and (int(m.group(1)), int(m.group(2))) >= (1, 16):
+            return "h"
+    except Exception:
+        pass
+    return "f"
+
+
 DESTINO = frecuencia_destino()
 estado = {'origen': None, 'canales': 2}
 
@@ -65,7 +78,9 @@ def leer_errores(err):
 
 
 def main():
-    hijo = subprocess.Popen([dablin_real()] + sys.argv[1:],
+    programa = dablin_real()
+    tipo = None       # se mira solo si hay que convertir
+    hijo = subprocess.Popen([programa] + sys.argv[1:],
                             stdin=sys.stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
     def parar(*_):
@@ -94,11 +109,13 @@ def main():
                 salida.write(datos)
                 salida.flush()
                 continue
+            if tipo is None:
+                tipo = muestra_de(programa)
             datos = resto + datos
-            tam = 4 * ch
+            tam = array(tipo).itemsize * ch
             util = len(datos) - (len(datos) % tam)
             resto = datos[util:]
-            m = array('f')
+            m = array(tipo)
             m.frombytes(datos[:util])
             n = len(m) // ch
             if n == 0:
@@ -108,14 +125,15 @@ def main():
             tramas = [m[i * ch:(i + 1) * ch] for i in range(n)]
             if previo is not None:
                 tramas.insert(0, previo)
-            out = array('f')
+            out = array(tipo)
             total = len(tramas)
             while pos + 1 < total:
                 i = int(pos)
                 fr = pos - i
                 a, b = tramas[i], tramas[i + 1]
                 for c in range(ch):
-                    out.append(a[c] + (b[c] - a[c]) * fr)
+                    v = a[c] + (b[c] - a[c]) * fr
+                    out.append(v if tipo == "f" else int(round(v)))
                 pos += paso
             # guarda la ultima trama para enlazar con el siguiente bloque
             pos -= (total - 1)

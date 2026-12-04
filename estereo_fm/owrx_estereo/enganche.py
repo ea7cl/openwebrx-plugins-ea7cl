@@ -17,6 +17,15 @@ def nativo():
         return None
 
 
+def _cadena_vacia():
+    """DAB y DRM sin compresión de audio: sin esto no se oye nada (ver audio_cliente.py)."""
+    try:
+        from .audio_cliente import arreglar_cadena_vacia
+        arreglar_cadena_vacia()
+    except Exception as e:
+        logger.warning("owrx-estereo: cadena de audio sin arreglar: %s", e)
+
+
 def aplicar_analog(g):
     """Al final de csdr/chain/analog.py: cambia WFm por la versión estéreo."""
     if "BaseWFm" in g or "BCFm" in g:
@@ -30,6 +39,7 @@ def aplicar_analog(g):
 
 def aplicar_dablin(g):
     """Al final de csdr/chain/dablin.py: cambia Dablin por la versión estéreo."""
+    _cadena_vacia()
     hd_estereo = nativo()
     if hd_estereo is not None:          # 1.2.130 o posterior: por el estéreo propio de OpenWebRX
         if "Downmix" not in g and "DablinModule" in g:
@@ -47,6 +57,7 @@ def aplicar_dablin(g):
 
 def aplicar_drm(g):
     """Al final de csdr/chain/drm.py: Drm en estéreo (solo 1.2.130 o posterior)."""
+    _cadena_vacia()
     hd_estereo = nativo()
     if hd_estereo is None:
         logger.info("owrx-estereo: DRM estéreo solo en OpenWebRX+ 1.2.130 o posterior")

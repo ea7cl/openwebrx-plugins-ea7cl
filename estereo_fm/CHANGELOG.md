@@ -1,5 +1,11 @@
 # estereo_fm (owrx-estereo) · cambios
 
+## 2.4 · 2026-12-04
+- Arreglo del silencio en DAB y DRM cuando OpenWebRX tiene la compresión de audio en **none**: con Dablin
+  1.16 el audio ya llega en el formato del oyente, OpenWebRX deja su cadena de audio vacía y no pasa nada.
+  La 1.2.133 evita el error, pero no el silencio. Ver `owrx_estereo/audio_cliente.py`.
+- 1.2.133 añadida a las versiones probadas (Pi y Ubuntu, con Dablin 1.16.1).
+
 ## 2.3 · 2026-11-30
 - Arreglo del DAB en OpenWebRX+ **1.2.132**: esa versión espera Dablin 1.16 (estéreo en 16 bits) y
   Debian/Ubuntu traen Dablin 1.14 (float), así que sonaba ruido. Con Dablin < 1.16 se declara la

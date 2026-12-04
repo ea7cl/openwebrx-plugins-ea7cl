@@ -1,6 +1,6 @@
 # owrx-estereo (EA7CL) · FM comercial, DAB+ y DRM en estéreo real para OpenWebRX+
 
-Probado en OpenWebRX+ **1.2.128**, **1.2.130**, **1.2.132** y **1.2.133** (Raspberry Pi 5 con Debian 12; Ubuntu 22.04). La 1.2.133, solo en la Pi, con Dablin 1.16.1.
+Probado en OpenWebRX+ **1.2.128**, **1.2.130**, **1.2.132** y **1.2.133** (Raspberry Pi 5 con Debian 12; Ubuntu 22.04). La 1.2.133, con Dablin 1.16.1.
 
 Instalar: `sudo bash estereo_fm-install.sh` · Quitar: `sudo bash estereo_fm-uninstall.sh` · Estado: `bash owrx-estereo.sh estado`.
 Cambios: [CHANGELOG.md](CHANGELOG.md).
@@ -161,6 +161,7 @@ ejecuta dentro de él, si se publica conviene usar también la AGPL-3.0.
 
 ## Historial
 
+- **2.4** · DAB y DRM sin audio con la compresión en «none» (Dablin 1.16).
 - **2.3** · DAB en la 1.2.132 con Dablin 1.14 (esa versión espera Dablin 1.16 y sonaba ruido).
 - **2.2** · Caja L/R siempre visible en BCFM, DAB y DRM («SIN AUDIO» si no llega audio). Arreglo
   de la detección de Dream 2.2 de OpenWebRX (el panel de estado DRM no se coloreaba).

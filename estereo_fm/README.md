@@ -1,6 +1,6 @@
 # owrx-estereo (EA7CL) · FM comercial, DAB+ y DRM en estéreo real para OpenWebRX+
 
-Probado en OpenWebRX+ **1.2.128**, **1.2.130** y **1.2.132** (Raspberry Pi 5 con Debian 12; Ubuntu 22.04).
+Probado en OpenWebRX+ **1.2.128**, **1.2.130**, **1.2.132** y **1.2.133** (Raspberry Pi 5 con Debian 12; Ubuntu 22.04). La 1.2.133, solo en la Pi, con Dablin 1.16.1.
 
 Instalar: `sudo bash estereo_fm-install.sh` · Quitar: `sudo bash estereo_fm-uninstall.sh` · Estado: `bash owrx-estereo.sh estado`.
 Cambios: [CHANGELOG.md](CHANGELOG.md).
@@ -62,7 +62,7 @@ No toca la configuración de OpenWebRX (`/etc/openwebrx`, `/var/lib/openwebrx`).
 ## Llevarlo a otro servidor (por ejemplo, un Ubuntu)
 
 Sirve para OpenWebRX+ **instalado con apt** (paquete `openwebrx`), no para la versión en Docker,
-y **solo en versiones probadas (1.2.128, 1.2.130 y 1.2.132)**. En la 1.2.130 se usa el modo nativo (ver arriba).
+y **solo en versiones probadas (1.2.128, 1.2.130, 1.2.132 y 1.2.133)**. En la 1.2.130 se usa el modo nativo (ver arriba).
 
 1. Copiar esta carpeta al servidor (por ejemplo, a `/tmp/owrx-estereo`).
 2. `bash owrx-estereo.sh estado` → debe decir dónde está OpenWebRX y "sin poner".

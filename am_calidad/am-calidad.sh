@@ -23,7 +23,7 @@ for a in "${@:2}"; do
   case "$a" in --silencioso) SILENCIOSO=1;; --forzar) FORZAR=1;; esac
 done
 # Versiones de OpenWebRX+ en las que se ha probado. En otras NO se aplica (--forzar: solo pruebas).
-PROBADAS="1.2.130 1.2.132"
+PROBADAS="1.2.130 1.2.132 1.2.133"
 ORIGEN="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 [ -d "$ORIGEN/owrx_amcalidad" ] || ORIGEN=/usr/local/share/owrx-amcalidad
 say() { [ -n "$SILENCIOSO" ] || echo "$@"; }

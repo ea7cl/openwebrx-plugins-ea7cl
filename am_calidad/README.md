@@ -1,6 +1,6 @@
 # am_calidad (am-calidad) · AM con mejor sonido en OpenWebRX+
 
-Versión 1.1 (01-12-2026). Probada en OpenWebRX+ 1.2.130 y 1.2.132 e instalada en el receptor de EA7CL.
+Versión 1.2 (03-12-2026). Probada en OpenWebRX+ 1.2.130, 1.2.132 y 1.2.133 e instalada en el receptor de EA7CL.
 La 1.1 arregla un oyente fantasma muy raro (ver [CHANGELOG](CHANGELOG.md)); el sonido es el mismo.
 **No es un plugin de la web** (no va en `init.js`): cambia el procesado de audio del servidor.
 La SAM no se toca. Convive con [`fm_calidad`](../fm_calidad/) (cada una pone su propio bloque de enganche).

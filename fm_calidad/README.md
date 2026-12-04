@@ -1,6 +1,6 @@
 # fm_calidad (fm-calidad) · FM de V-UHF con mejor sonido en OpenWebRX+
 
-Versión 1.3 (01-12-2026). Probada en OpenWebRX+ 1.2.130 y 1.2.132 e instalada en el receptor de EA7CL.
+Versión 1.4 (03-12-2026). Probada en OpenWebRX+ 1.2.130, 1.2.132 y 1.2.133 e instalada en el receptor de EA7CL.
 La 1.3 arregla un oyente fantasma muy raro (ver [CHANGELOG](CHANGELOG.md)); el sonido es el mismo.
 
 ## Qué fallaba en la FM original

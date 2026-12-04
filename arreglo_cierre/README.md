@@ -1,6 +1,6 @@
 # arreglo_cierre · oyentes fantasma en OpenWebRX+ 1.2.132
 
-Versión 1.0 (01-12-2026). Probada en OpenWebRX+ 1.2.132 e instalada en el receptor de EA7CL.
+Versión 1.0 (01-12-2026). Probada en OpenWebRX+ 1.2.132 y 1.2.133 (hace falta en las dos) e instalada en el receptor de EA7CL.
 **No es un plugin de la web**: cambia dos sitios de `owrx/connection.py` del servidor.
 
 ## El fallo

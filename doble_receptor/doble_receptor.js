@@ -18,7 +18,7 @@
 
     var DR = Plugins.doble_receptor = Plugins.doble_receptor || {};
     DR._version = 2.1;
-    DR.version = '2.1.19';
+    DR.version = '2.1.20';
 
     var raizHtml = document.documentElement;
 
@@ -175,6 +175,14 @@
             return desconectar.apply(this, arguments);
         };
         try { desconectar.call(ae.gainNode, ctx.destination); conectar.call(ae.gainNode, entrada); } catch (e) {}
+        // 2.1.20: si el Audio DSP ya estaba encendido al cargar, su última etapa
+        // (trim o binaural) quedó conectada a los altavoces antes de este reparto
+        // y no pasaba por L/R. Se le pide que rehaga sus conexiones: ahora van
+        // por el reparto.
+        try {
+            var adsp = window.Plugins && Plugins.audio_dsp;
+            if (adsp && typeof adsp._reconnect === 'function') adsp._reconnect();
+        } catch (e) {}
         aplicarAltavoz();
         return true;
     }

@@ -12,7 +12,7 @@ Desarrollos para el receptor OpenWebRX+ de EA7CL (Málaga). Cada desarrollo va e
 | [`meshtastic_narrow/`](meshtastic_narrow/) | Modo Meshtastic Narrow (62,5 kHz, SF7-9) para la red SFNarrow de 869,618 MHz, junto al Meshtastic normal: mensajes en su panel y nodos en el mapa. | ver [CHANGELOG](meshtastic_narrow/CHANGELOG.md) |
 | [`rig_skin_es/`](rig_skin_es/) | Traduce al español los textos de rig_skin. | ver [CHANGELOG](rig_skin_es/CHANGELOG.md) |
 | [`rig_colores_ea7cl/`](rig_colores_ea7cl/) | Colores y tamaños de letra propios del aspecto rig_skin. | ver [CHANGELOG](rig_colores_ea7cl/CHANGELOG.md) |
-| [`rig_volumen_ea7cl/`](rig_volumen_ea7cl/) | Todo el volumen del receptor: barra VOL en el frontal de rig_skin, MUTE sin mover las barras y rueda del ratón. | ver [CHANGELOG](rig_volumen_ea7cl/CHANGELOG.md) |
+| [`rig_volumen_ea7cl/`](rig_volumen_ea7cl/) | Todo el volumen del receptor: barra VOL y balance BAL en el frontal de rig_skin, MUTE sin mover las barras y rueda del ratón. | ver [CHANGELOG](rig_volumen_ea7cl/CHANGELOG.md) |
 | [`rig_fil_ea7cl/`](rig_fil_ea7cl/) | Letrero FIL con desplegable (N/M/W, anchos fijos por modo, restaurar filtro) e IF SHIFT (mueve el filtro sin cambiar el ancho) en lugar de TS. | ver [CHANGELOG](rig_fil_ea7cl/CHANGELOG.md) |
 | [`scan_pausa_ea7cl/`](scan_pausa_ea7cl/) | El SCAN se para solo 5 s en cada memoria con señal y sigue con la siguiente. | ver [CHANGELOG](scan_pausa_ea7cl/CHANGELOG.md) |
 | [`sql_arranque_ea7cl/`](sql_arranque_ea7cl/) | Sin soplido de ruido al abrir la página o cambiar de modo con el SQL puesto. | ver [CHANGELOG](sql_arranque_ea7cl/CHANGELOG.md) |

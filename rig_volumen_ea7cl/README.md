@@ -1,6 +1,6 @@
 # rig_volumen_ea7cl — todo el volumen del receptor (EA7CL)
 
-Plugin de receptor para OpenWebRX+, versión **0.6**. Instalado en el servidor `openwebrx` el 16-nov-2026,
+Plugin de receptor para OpenWebRX+, versión **0.7.1**. Instalado en el servidor `openwebrx` el 16-nov-2026 y actualizado a la 0.7.1 el 06-dic-2026,
 idéntico al de este repositorio.
 
 Todo lo del volumen del receptor está en este plugin; ningún otro plugin EA7CL toca el volumen. La tecla
@@ -14,6 +14,13 @@ MUTE es la de rig_skin, sin cambios. El VOL del SUB del doble receptor copia est
   el MUTE vuelve ese volumen. Moverlas en MUTE cambia el volumen al que volverá, sin quitar el MUTE.
 - **Rueda del ratón** en las dos barras (VOL y CONTROLES): un paso por golpe, también en MUTE; la página no se desplaza.
 - Las dos barras marcan siempre lo mismo, al momento. No modifica rig_skin ni OpenWebRX.
+- **Balance L/R** (0.7): barra **BAL** a la mitad de la línea de VOL (VOL la otra mitad). Arrastrar, clic, rueda
+  (hacia arriba, a la derecha; un paso por muesca aunque Windows tenga aumento), doble clic = centro, flechas,
+  Inicio/Fin y 0/Esc. Al moverla sale un momento encima una etiqueta con el valor (0.7.1). Se recuerda en el
+  navegador (`rig_balance`). Pasa por él todo lo que va a los altavoces (también el Audio DSP), y solo se mete
+  en el audio cuando alguien lo saca del centro.
+- Con el doble receptor (2.1.21) en DUAL no se ve ni toca el sonido: allí cada receptor tiene su balance.
+  Fuera de DUAL (página `?dual` en simple) manda este.
 
 ## Archivos
 

@@ -3,7 +3,7 @@
 # Se ejecuta desde la carpeta reaplicar_ea7cl/ del repositorio (o una copia suya en el servidor):
 #   sudo bash scripts/reaplicar_ea7cl-install.sh
 # Instala el programa, el aviso de apt, sessionstats.py y los cambios guardados de OpenWebRX
-# (los de la 1.2.132; en una 1.2.130 se usan los de la 1.2.130).
+# (los de la 1.2.133; en una 1.2.130 o 1.2.132 se usan los de esa versión).
 # NO cambia ningún archivo de OpenWebRX: al final dice qué cambios faltan; ponerlos es
 #   sudo reaplicar_ea7cl aplicar        (reinicia OpenWebRX)
 set -e
@@ -18,7 +18,8 @@ TS=$(date +%Y%m%d-%H%M%S)
 VER="$(dpkg-query -W -f='${Version}' openwebrx 2>/dev/null || echo desconocida)"
 case "$VER" in
     1.2.130*) GUARDADOS=1.2.130 ;;
-    *)        GUARDADOS=1.2.132 ;;
+    1.2.132*) GUARDADOS=1.2.132 ;;
+    *)        GUARDADOS=1.2.133 ;;
 esac
 CAMBIOS="$AQUI/cambios-$GUARDADOS"
 
@@ -28,7 +29,7 @@ done
 command -v patch >/dev/null || { echo "Falta el programa patch: sudo apt install patch" >&2; exit 1; }
 [ -d "$OWRX" ] || { echo "No encuentro OpenWebRX en $OWRX" >&2; exit 1; }
 case "$VER" in
-    1.2.130*|1.2.132*) echo "OpenWebRX $VER: se usan los cambios guardados de la $GUARDADOS" ;;
+    1.2.130*|1.2.132*|1.2.133*) echo "OpenWebRX $VER: se usan los cambios guardados de la $GUARDADOS" ;;
     *) echo "AVISO: OpenWebRX es la $VER y los cambios guardados son de la $GUARDADOS."
        echo "       Se instalan igual; los que no encajen saldrán como NO ENCAJA y no se tocan." ;;
 esac

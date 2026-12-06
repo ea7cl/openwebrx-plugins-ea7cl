@@ -32,7 +32,7 @@ guardar() {
   python3 -I - "$O" "$NUEVO" <<'PY'
 import os, sys, subprocess, shutil
 O, N = sys.argv[1], sys.argv[2]
-MARCAS = ("fm-calidad (EA7CL)", "am-calidad (EA7CL)", "owrx-estereo (EA7CL)", "tetra-mejorado (EA7CL)")
+MARCAS = ("fm-calidad (EA7CL)", "am-calidad (EA7CL)", "owrx-estereo (EA7CL)", "tetra-mejorado (EA7CL)", "oyentes (EA7CL)")
 TEXTO = ('.py', '.js', '.css', '.html', '.json', '.txt', '.svg')
 def nombre(f): return f.strip('/').replace('/', '%')
 for f in [l.strip() for l in open(os.path.join(O, '.lista')) if l.strip()]:
@@ -55,7 +55,7 @@ for f in [l.strip() for l in open(os.path.join(O, '.lista')) if l.strip()]:
             cur.append(l)
     buenos = [t for t in trozos if not any(m in ''.join(t) for m in MARCAS)]
     if not buenos:
-        print("omitido        ", f, "(lo gestiona fm/am-calidad u owrx-estereo)")
+        print("omitido        ", f, "(tiene su propio aviso de apt)")
         continue
     with open(os.path.join(N, 'parches', nombre(f) + '.patch'), 'w', encoding='utf-8') as o:
         o.write(''.join(cab) + ''.join(''.join(t) for t in buenos))

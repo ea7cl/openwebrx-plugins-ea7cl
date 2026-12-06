@@ -1,0 +1,96 @@
+--- /tmp/tmp.PyB0zh2giL/usr/lib/python3/dist-packages/owrx/connection.py	2026-12-03 17:12:00.000000000 +0100
++++ /usr/lib/python3/dist-packages/owrx/connection.py	2026-12-04 10:47:05.133880376 +0100
+@@ -1,6 +1,7 @@
+ from owrx.details import ReceiverDetails
+ from owrx.dsp import DspManager
+ from owrx.cpu import CpuUsageThread
++from owrx.sessionstats import SessionStatsThread
+ from owrx.sdr import SdrService
+ from owrx.source import SdrSourceState, SdrClientClass, SdrSourceEventClient
+ from owrx.client import ClientRegistry, TooManyClientsException, BannedClientException
+@@ -62,8 +63,20 @@
+         except IOError:
+             logger.exception("error in Client::send()")
+         # either exception happened or connection closed
++        self._cerrarConexion()  # arreglo-cierre (EA7CL)
++
++    # arreglo-cierre (EA7CL): como en la 1.2.130, solo se marca la conexión como cerrada; el
++    # cierre completo del oyente lo hace el hilo del websocket (handleClose). Cerrarlo aquí podía
++    # bloquear para siempre al hilo que prepara su DSP (dspLock) y dejar oyentes fantasma.
++    def _cerrarConexion(self):
++        if getattr(self, "_ea7clCerrando", False):
++            return
++        self._ea7clCerrando = True
+         logger.warning("other side must have closed connection")
+-        self.close(error=True)
++        try:
++            self.conn.close(socketError=True)
++        except Exception:
++            logger.exception("arreglo-cierre: error al cerrar la conexión")
+ 
+     def close(self, error: bool = False):
+         if self.multithreadingQueue is not None:
+@@ -85,7 +98,7 @@
+         try:
+             self.multithreadingQueue.put(data, block=False)
+         except Full:
+-            self.close(error=True)
++            self._cerrarConexion()  # arreglo-cierre (EA7CL)
+ 
+     @abstractmethod
+     def handleTextMessage(self, conn, message):
+@@ -176,11 +189,11 @@
+         try:
+             ClientRegistry.getSharedInstance().addClient(self)
+         except TooManyClientsException:
+-            self.write_backoff_message("Too many clients")
++            self.write_backoff_message("Demasiados clientes")
+             self.close()
+             raise
+         except BannedClientException:
+-            self.write_backoff_message("Client address banned")
++            self.write_backoff_message("Dirección de cliente prohibida")
+             self.close()
+             raise
+ 
+@@ -200,6 +213,7 @@
+         self._sendProfiles()
+ 
+         CpuUsageThread.getSharedInstance().add_client(self)
++        SessionStatsThread.getSharedInstance().add_client(self)
+ 
+     def setupStack(self):
+         stack = PropertyStack()
+@@ -293,18 +307,18 @@
+             self.handleSdrAvailable()
+ 
+     def onFail(self):
+-        logger.warning('SDR device "%s" has failed, selecting new device', self.sdr.getName())
+-        self.write_log_message('SDR device "{0}" has failed, selecting new device'.format(self.sdr.getName()))
++        logger.warning('El dispositivo SDR "%s" ha fallado, seleccionando un nuevo dispositivo', self.sdr.getName())
++        self.write_log_message('El dispositivo SDR "{0}" ha fallado, seleccionando un nuevo dispositivo'.format(self.sdr.getName()))
+         self.setSdr()
+ 
+     def onDisable(self):
+-        logger.warning('SDR device "%s" was disabled, selecting new device', self.sdr.getName())
+-        self.write_log_message('SDR device "{0}" was disabled, selecting new device'.format(self.sdr.getName()))
++        logger.warning('El dispositivo SDR "%s" fue deshabilitado, seleccionando un nuevo dispositivo', self.sdr.getName())
++        self.write_log_message('El dispositivo SDR "{0}" fue deshabilitado, seleccionando un nuevo dispositivo'.format(self.sdr.getName()))
+         self.setSdr()
+ 
+     def onShutdown(self):
+-        logger.warning('SDR device "%s" is shutting down, selecting new device', self.sdr.getName())
+-        self.write_log_message('SDR device "{0}" is shutting down, selecting new device'.format(self.sdr.getName()))
++        logger.warning('El dispositivo SDR "%s" se está apagando, seleccionando un nuevo dispositivo', self.sdr.getName())
++        self.write_log_message('El dispositivo SDR "{0}" se está apagando, seleccionando un nuevo dispositivo'.format(self.sdr.getName()))
+         self.setSdr()
+ 
+     def getClientClass(self) -> SdrClientClass:
+@@ -468,6 +482,7 @@
+                 self.sdr.removeClient(self)
+                 self.sdr = None
+         CpuUsageThread.getSharedInstance().remove_client(self)
++        SessionStatsThread.getSharedInstance().remove_client(self)
+         ClientRegistry.getSharedInstance().removeClient(self)
+         while self.configSubs:
+             self.configSubs.pop().cancel()

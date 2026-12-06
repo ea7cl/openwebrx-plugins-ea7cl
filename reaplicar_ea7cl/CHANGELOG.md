@@ -1,5 +1,14 @@
 # Historial de reaplicar_ea7cl
 
+## v1.2 — 06-dic-2026
+- Cambios guardados de OpenWebRX+ **1.2.133** (`cambios-1.2.133/`: 18 parches y el fondo); los 18 encajan
+  en un 1.2.133 limpio. El instalador los usa en la 1.2.133 y siguientes.
+- Nuevos textos en español: «Búfer de audio» (lleno/vacío), «Batería/Cargando», flechas «Bajar/Subir
+  sintonía» y botón «Archivos».
+- Se guardan también `robots.txt` y el arreglo_cierre de `connection.py`, que no tienen aviso de apt propio.
+- No se guardan los trozos de tetra-mejorado ni de la lista de oyentes: tienen su propio aviso de apt.
+
+
 ## v1.1 — 30-nov-2026
 - Cambios guardados de OpenWebRX+ **1.2.132** (`cambios-1.2.132/`: 17 parches y el fondo). El de
   `direwolf.py` ya no hace falta: la 1.2.132 lo trae de serie. Los 17 encajan en una 1.2.132 limpia.

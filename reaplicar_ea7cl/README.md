@@ -13,7 +13,8 @@ No guarda lo que ya gestionan `fm_calidad`, `am_calidad` y `estereo_fm`: tienen 
 |---|---|---|
 | `reaplicar_ea7cl` | El programa | `/usr/local/sbin/reaplicar_ea7cl` |
 | `99owrx-reaplicar-ea7cl` | Aviso de apt: tras cada `apt` ejecuta `reaplicar_ea7cl aplicar` | `/etc/apt/apt.conf.d/` |
-| `cambios-1.2.132/parches/` | Los 17 cambios guardados, hechos sobre OpenWebRX+ 1.2.132 (el de `direwolf.py` ya viene de serie) |
+| `cambios-1.2.133/parches/` | Los 18 cambios guardados, hechos sobre OpenWebRX+ 1.2.133 (probados en un 1.2.133 limpio) | `/usr/local/share/reaplicar-ea7cl/parches/` |
+| `cambios-1.2.132/parches/` | Los 17 cambios para OpenWebRX+ 1.2.132 (el de `direwolf.py` ya viene de serie) |
 | `cambios-1.2.130/` | Los mismos cambios para OpenWebRX+ 1.2.130 (18 parches) | `/usr/local/share/reaplicar-ea7cl/parches/` |
 | `cambios-1.2.132/copias/` | Archivos que se copian enteros (el fondo `openwebrx-background-cool-blue.webp`) | `/usr/local/share/reaplicar-ea7cl/copias/` |
 | `propios/sessionstats.py` | Archivo nuevo de estadísticas de sesiones; lo necesita el cambio de `connection.py` | `/usr/lib/python3/dist-packages/owrx/` |
@@ -24,14 +25,15 @@ El nombre de cada parche es la ruta del archivo con `%` en lugar de `/`.
 
 | Archivo (desde `/usr/lib/python3/dist-packages/`) | Qué cambia |
 |---|---|
-| `htdocs/index.html` | Título «SDR MÁLAGA, ESPAÑA», posición de las flechas de la cascada y otros retoques de la página |
-| `htdocs/include/header.include.html` | Cabecera en español y botones propios (web, Telegram, donativos, ayuda) |
+| `htdocs/index.html` | Título «SDR MÁLAGA, ESPAÑA», flechas de la cascada (en español) y otros retoques de la página |
+| `htdocs/include/header.include.html` | Cabecera en español («Archivos») y botones propios (web, Telegram, donativos, ayuda) |
 | `htdocs/css/openwebrx.css`, `openwebrx-header.css` | Estilos: capas, colores de la cabecera |
 | `htdocs/openwebrx.js` | Mensajes en español y un arreglo cuando aún no hay cascada |
-| `htdocs/lib/ProgressBar.js`, `UI.js`, `Waterfall.js` | Textos de barras y avisos en español |
+| `htdocs/lib/ProgressBar.js`, `UI.js`, `Waterfall.js` | Textos de barras y avisos en español (búfer de audio, batería) |
+| `htdocs/robots.txt` | Deja entrar a los buscadores salvo en ajustes y acceso |
 | `htdocs/policy.html` | Política de uso en español, con enlace para reconectar |
 | `htdocs/plugins/receiver/utils/utils.js` | utils de 0xAF en una versión más nueva |
-| `owrx/connection.py`, `owrx/client.py` | Mensajes en español y estadísticas de sesiones (`sessionstats.py`) |
+| `owrx/connection.py`, `owrx/client.py` | Mensajes en español, estadísticas de sesiones (`sessionstats.py`) y arreglo_cierre (sin oyentes fantasma) |
 | `owrx/controllers/clients.py` | Opción «30 days» al vetar un cliente en /clients |
 | `owrx/modes.py` | Filtros por defecto: FM y AM ±5 kHz, LSB/USB 50-2850 Hz, DMR ±6,5 kHz; modo Meshtastic Narrow |
 | `owrx/dsp.py`, `owrx/service/__init__.py`, `csdr/chain/lora.py` | Demodulador de Meshtastic Narrow (de `meshtastic_narrow`) |
@@ -51,7 +53,7 @@ sudo reaplicar_ea7cl estado                      # todo debe salir «puesto»
 - El instalador copia antes lo que hubiera en `/var/backups/reaplicar-ea7cl/instalador-FECHA/`.
 - `aplicar` copia cada archivo antes de cambiarlo en `/var/backups/reaplicar-ea7cl/<versión>/`.
 - Registro: `/var/log/reaplicar_ea7cl.log`.
-- Hay cambios de la **1.2.132** y de la **1.2.130**; el instalador elige los de tu versión. En otra versión, los que no encajen salen como `NO ENCAJA` y hay que
+- Hay cambios de la **1.2.133**, la **1.2.132** y la **1.2.130**; el instalador elige los de tu versión. En otra versión, los que no encajen salen como `NO ENCAJA` y hay que
   revisarlos a mano; los demás se ponen.
 - Si quitas `meshtastic_narrow`, borra antes sus tres parches (`dsp.py`, `service%__init__.py`, `lora.py`) y
   la parte Meshtastic de `modes.py`, o vuelve a guardar con `reaplicar_ea7cl guardar`.

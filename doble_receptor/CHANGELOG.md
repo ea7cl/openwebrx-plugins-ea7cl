@@ -1,5 +1,14 @@
 # Historial de doble_receptor
 
+## v2.1.21 — 06-dic-2026
+- **Balance L/R** de cada receptor, sin agrandar el panel: rueda del ratón encima de las teclas L o R (10 % por muesca; doble clic = centro) y barra **BAL** en la línea de VOL, que ocupa la mitad (VOL la otra mitad). Arrastrar, rueda, flechas, Inicio/Fin y 0/Esc para centrar. El LED de L o R se apaga en proporción y una etiqueta enseña el valor un momento.
+- Sin **chasquido** en los altavoces al mover el balance o pulsar L/R: los cambios de ganancia son suaves (25 ms) en vez de golpes.
+- Las teclas del MAIN ya no salen en 3 filas al recargar en DUAL: el panel se vuelve a medir cuando termina de cargar.
+- El panel del SUB queda oculto mientras se coloca al cargar, para no ver el salto de 3 a 2 filas.
+- El botón **DSP** cierra su marco por abajo (era 3 px más alto que su línea y el panel lo cortaba).
+- Probada en la Pi y en la página real del servidor (por proxy). Instalada en el servidor el 06-12-2026.
+
+
 ## v2.1.20 — 05-dic-2026
 - Las teclas L y R no hacían nada en DUAL, y con las dos apagadas se seguía oyendo, cuando el Audio DSP de ese receptor estaba encendido con algún filtro al cargar la página. El DSP conectaba su última etapa a los altavoces antes de que el doble receptor pusiera su reparto L/R, y ese audio se lo saltaba. Al tocar cualquier mando del DSP se arreglaba hasta la siguiente carga. Ahora, al montar el reparto, se pide al DSP que rehaga sus conexiones (`Plugins.audio_dsp._reconnect()`), y pasan por L/R.
 - Comprobado en MAIN y SUB con un tono de prueba medido en la salida: L+R, solo L, solo R y ninguno, con el DSP apagado, encendido sin filtros, con filtro y con binaural. Instalada en el servidor el 05-12-2026 a las 12:13.

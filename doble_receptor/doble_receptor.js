@@ -18,7 +18,7 @@
 
     var DR = Plugins.doble_receptor = Plugins.doble_receptor || {};
     DR._version = 2.1;
-    DR.version = '2.1.20';
+    DR.version = '2.1.21';
 
     var raizHtml = document.documentElement;
 
@@ -52,7 +52,7 @@
     (function () {
         var PREF = ROL === 'sub' ? 'drs.' : 'drm.';
         var PROPIAS = ROL === 'sub'
-            ? /^(volume|volumeMuted|nr_enabled|nr_threshold|ea7_perfil_recordado|rig_vfo_a|rig_vfo_b|rig_vfo_active|rig_ts_auto|rig_dial_lock|rig_watch|rig_watch_parked|rig_fil_ea7cl|ea7cl_estereo_mono|bp-.*|adsp_.*|rig_pos|rig_wide_user|rig_phone_strip|dr_altavoz)$/
+            ? /^(volume|volumeMuted|nr_enabled|nr_threshold|ea7_perfil_recordado|rig_vfo_a|rig_vfo_b|rig_vfo_active|rig_ts_auto|rig_dial_lock|rig_watch|rig_watch_parked|rig_fil_ea7cl|ea7cl_estereo_mono|bp-.*|adsp_.*|rig_pos|rig_wide_user|rig_phone_strip|dr_altavoz|dr_balance)$/
             : /^(rig_pos|rig_wide_user|rig_phone_strip)$/;
         var POR_DISP = /^(rig_pos|rig_wide_user)$/;
         var SP = Storage.prototype;
@@ -132,6 +132,20 @@
         }
     })();
 
+    // 2.1.21: balance de cada receptor, de -10 (todo a la izquierda) a +10
+    // (todo a la derecha), en pasos de 10 %. Se mueve con la rueda del ratón
+    // encima de las teclas L o R y vuelve al centro con doble clic. El lado
+    // hacia el que se va se queda al 100 % y el otro baja. Fuera de DUAL, centro.
+    var balance = 0;
+    (function () {
+        var v = parseInt(ls(ROL === 'sub' ? 'dr_balance' : 'dr_balance_main'), 10);
+        if (!isNaN(v)) balance = Math.max(-10, Math.min(10, v));
+    })();
+    function gananciasBalance() {
+        var b = enDual() ? balance : 0;
+        return { L: b > 0 ? (10 - b) / 10 : 1, R: b < 0 ? (10 + b) / 10 : 1 };
+    }
+
     function prepararAudio() {
         if (audio) return true;
         var ae = window.audioEngine;
@@ -148,6 +162,13 @@
         var aIzq = ctx.createGain(), aDer = ctx.createGain();
         var juntar = ctx.createChannelMerger(2);
         var vol = ctx.createGain();
+        vol.channelCount = 2;
+        vol.channelCountMode = 'explicit';
+        vol.channelInterpretation = 'speakers';
+        // 2.1.21: balance, lo último antes de los altavoces
+        var separar = ctx.createChannelSplitter(2);
+        var bIzq = ctx.createGain(), bDer = ctx.createGain();
+        var salida = ctx.createChannelMerger(2);
         conectar.call(entrada, directo);
         conectar.call(directo, vol);
         conectar.call(entrada, mono);
@@ -156,10 +177,16 @@
         conectar.call(aIzq, juntar, 0, 0);
         conectar.call(aDer, juntar, 0, 1);
         conectar.call(juntar, vol);
-        conectar.call(vol, ctx.destination);
-        audio = DR._audio = { ctx: ctx, directo: directo, izq: aIzq, der: aDer, vol: vol };
+        conectar.call(vol, separar);
+        conectar.call(separar, bIzq, 0);
+        conectar.call(separar, bDer, 1);
+        conectar.call(bIzq, salida, 0, 0);
+        conectar.call(bDer, salida, 0, 1);
+        conectar.call(salida, ctx.destination);
+        audio = DR._audio = { ctx: ctx, directo: directo, izq: aIzq, der: aDer, vol: vol,
+            balIzq: bIzq, balDer: bDer, salida: salida };
         AN.connect = function (dest) {
-            if (dest && this !== vol && dest === ctx.destination && this.context === ctx) {
+            if (dest && this !== salida && dest === ctx.destination && this.context === ctx) {
                 var a = Array.prototype.slice.call(arguments);
                 a[0] = entrada;
                 return conectar.apply(this, a);
@@ -167,7 +194,7 @@
             return conectar.apply(this, arguments);
         };
         AN.disconnect = function (dest) {
-            if (dest && this !== vol && dest === ctx.destination && this.context === ctx) {
+            if (dest && this !== salida && dest === ctx.destination && this.context === ctx) {
                 var a = Array.prototype.slice.call(arguments);
                 a[0] = entrada;
                 return desconectar.apply(this, a);
@@ -187,6 +214,37 @@
         return true;
     }
 
+    // 2.1.21: cambio de ganancia sin chasquido. Antes se cancelaba lo
+    // programado (cancelScheduledValues) y, si el cambio suave anterior no
+    // había terminado, la ganancia saltaba de golpe al valor de antes: eso era
+    // el chasquido (al arrastrar o girar la rueda, muchas veces seguidas).
+    // Ahora se congela el valor que suena en ese instante y desde ahí se va
+    // al nuevo en unos 25 ms. Si el objetivo no cambia, no se toca nada.
+    var SUAVE = 0.025;
+    function suave(param, v) {
+        if (param._drObjetivo === v) return;
+        param._drObjetivo = v;
+        var ctx = audio.ctx, t = ctx.currentTime;
+        try {
+            if (ctx.state !== 'running') {
+                // audio parado: no avanza el tiempo, se pone directo
+                param.cancelScheduledValues(0);
+                param.value = v;
+                return;
+            }
+            if (typeof param.cancelAndHoldAtTime === 'function') {
+                param.cancelAndHoldAtTime(t);
+            } else {
+                var ahora = param.value;
+                param.cancelScheduledValues(t);
+                param.setValueAtTime(ahora, t);
+            }
+            param.setTargetAtTime(v, t, SUAVE / 3);
+        } catch (e) {
+            param.value = v;
+        }
+    }
+
     function aplicarAltavoz() {
         var L = altavoz.L, R = altavoz.R;
         if (enDual()) {
@@ -197,12 +255,180 @@
         }
         if (audio) {
             var dos = L && R;
-            audio.directo.gain.value = dos ? 1 : 0;
-            audio.izq.gain.value = L && !dos ? 1 : 0;
-            audio.der.gain.value = R && !dos ? 1 : 0;
+            suave(audio.directo.gain, dos ? 1 : 0);
+            suave(audio.izq.gain, L && !dos ? 1 : 0);
+            suave(audio.der.gain, R && !dos ? 1 : 0);
         }
         $('.drx-key-L').each(function () { encendida(this, altavoz.L); });
         $('.drx-key-R').each(function () { encendida(this, altavoz.R); });
+        aplicarBalance();
+    }
+
+    // 2.1.21: balance. Se ve en las propias teclas: el LED del lado que baja
+    // se apaga en proporción, y al mover la rueda sale un momento una
+    // etiqueta con los dos lados. No ocupa sitio en el panel.
+    function textoBalance() {
+        var g = gananciasBalance();
+        return 'L ' + Math.round(g.L * 100) + ' % · R ' + Math.round(g.R * 100) + ' %';
+    }
+    function aplicarBalance() {
+        var g = gananciasBalance();
+        if (enDual()) ls(ROL === 'sub' ? 'dr_balance' : 'dr_balance_main', String(balance));
+        if (audio) {
+            suave(audio.balIzq.gain, g.L);
+            suave(audio.balDer.gain, g.R);
+        }
+        var ayuda = ' · Balance: ' + textoBalance() +
+            ' (rueda del ratón encima de L o R para moverlo, doble clic para el centro)';
+        $('.drx-key-L').each(function () {
+            this.title = 'Altavoz izquierdo: con o sin sonido de este receptor' + ayuda;
+            $(this).find('.owrx-rig-key-led').css('opacity', g.L < 1 ? Math.max(0.2, g.L) : '');
+        });
+        $('.drx-key-R').each(function () {
+            this.title = 'Altavoz derecho: con o sin sonido de este receptor' + ayuda;
+            $(this).find('.owrx-rig-key-led').css('opacity', g.R < 1 ? Math.max(0.2, g.R) : '');
+        });
+        var b = document.getElementById('drx-bal');
+        if (b) {
+            b.querySelector('.drx-bal-mando').style.left = ((balance + 10) * 5) + '%';
+            b.setAttribute('aria-valuenow', String(balance));
+            b.setAttribute('aria-valuetext', textoBalance());
+            b.title = 'Balance: ' + textoBalance() +
+                ' (arrastrar, clic o rueda del ratón; doble clic para el centro)';
+            b.classList.toggle('drx-bal-fuera', balance !== 0);
+        }
+    }
+
+    // 2.1.21: barra BAL en la línea de VOL (rig_volumen_ea7cl), solo en DUAL.
+    // No es un <input>: rig_volumen pone su volumen en todos los <input> de esa
+    // línea cada segundo. Pista con marca en el centro y mando; va a la par
+    // con la rueda de las teclas L/R.
+    function barraBal() {
+        var fila = document.getElementById('ea7-vol');
+        if (!fila) return;
+        var b = document.getElementById('drx-bal');
+        if (b && b.parentNode === fila) return;
+        if (!b) {
+            b = document.createElement('span');
+            b.id = 'drx-bal';
+            b.className = 'drx-solo-dual';
+            b.setAttribute('translate', 'no');
+            b.setAttribute('role', 'slider');
+            b.setAttribute('tabindex', '0');
+            b.setAttribute('aria-label', 'Balance');
+            b.setAttribute('aria-valuemin', '-10');
+            b.setAttribute('aria-valuemax', '10');
+            b.innerHTML = '<b>L</b><span class="drx-bal-pista"><i class="drx-bal-centro"></i>' +
+                '<i class="drx-bal-mando"></i></span><b>R</b>';
+            var pista = b.querySelector('.drx-bal-pista');
+            var poner = function (v) {
+                v = Math.max(-10, Math.min(10, Math.round(v)));
+                if (v === balance) return;
+                balance = v;
+                prepararAudio();
+                aplicarBalance();
+            };
+            var desdeRaton = function (ev) {
+                var r = pista.getBoundingClientRect();
+                if (!r.width) return;
+                poner(((ev.clientX - r.left) / r.width) * 20 - 10);
+            };
+            var arrastrando = false;
+            b.addEventListener('pointerdown', function (ev) {
+                if (!enDual() || ev.button !== 0) return;
+                ev.preventDefault();
+                ev.stopPropagation();
+                arrastrando = true;
+                try { b.setPointerCapture(ev.pointerId); } catch (e) {}
+                b.focus();
+                desdeRaton(ev);
+            });
+            b.addEventListener('pointermove', function (ev) { if (arrastrando) desdeRaton(ev); });
+            var soltar = function () { arrastrando = false; };
+            b.addEventListener('pointerup', soltar);
+            b.addEventListener('pointercancel', soltar);
+            b.addEventListener('dblclick', function (ev) { ev.stopPropagation(); centrarBalance.call(b, ev); });
+            // rueda: hacia arriba, a la derecha (como cualquier barra)
+            b.addEventListener('wheel', ruedaBalance('R'), { passive: false });
+            b.addEventListener('keydown', function (ev) {
+                var k = ev.key;
+                if (k === 'ArrowLeft' || k === 'ArrowDown') poner(balance - 1);
+                else if (k === 'ArrowRight' || k === 'ArrowUp') poner(balance + 1);
+                else if (k === 'Home') poner(-10);
+                else if (k === 'End') poner(10);
+                else if (k === '0' || k === 'Escape') poner(0);
+                else return;
+                ev.preventDefault();
+                ev.stopPropagation();
+            });
+        }
+        fila.appendChild(b);
+        aplicarBalance();
+    }
+    var etiquetaTiempo = null;
+    function etiquetaBalance(k) {
+        var e = document.getElementById('drx-balance');
+        if (!e) {
+            e = document.createElement('div');
+            e.id = 'drx-balance';
+            e.setAttribute('translate', 'no');
+            document.body.appendChild(e);
+        }
+        e.textContent = balance === 0 ? 'Balance: centro' : 'Balance: ' + textoBalance();
+        var r = k.getBoundingClientRect();
+        e.style.display = 'block';
+        var x = Math.round(r.left + r.width / 2 - e.offsetWidth / 2);
+        x = Math.max(2, Math.min(document.documentElement.clientWidth - e.offsetWidth - 2, x));
+        var y = Math.round(r.top - e.offsetHeight - 4);
+        if (y < 2) y = Math.round(r.bottom + 4);
+        e.style.left = x + 'px';
+        e.style.top = y + 'px';
+        clearTimeout(etiquetaTiempo);
+        etiquetaTiempo = setTimeout(function () { e.style.display = 'none'; }, 1200);
+    }
+    // rueda hacia arriba encima de L = más a la izquierda; encima de R = más a la derecha
+    // un paso por muesca de la rueda (100 px en Chrome/Windows); los touchpads
+    // mandan muchos movimientos pequeños y se van sumando hasta una muesca
+    var ruedaAcum = 0, ruedaHora = 0;
+    function ruedaBalance(lado) {
+        return function (ev) {
+            if (!enDual()) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            var d = ev.deltaY || ev.deltaX;
+            if (!d) return;
+            if (ev.deltaMode === 1) d *= 33;          // en líneas
+            else if (ev.deltaMode === 2) d *= 800;    // en páginas
+            var pasos;
+            if (Math.abs(d) >= 40) {
+                // ratón: cada evento es al menos una muesca, sea cual sea el
+                // aumento de Chrome o de Windows (con 150 % una muesca vale ~67)
+                ruedaAcum = 0;
+                pasos = (d < 0 ? -1 : 1) * Math.max(1, Math.round(Math.abs(d) / 100));
+            } else {
+                // touchpad: movimientos pequeños que se suman hasta una muesca
+                var ahora = Date.now();
+                if (ahora - ruedaHora > 400 || (ruedaAcum && (ruedaAcum < 0) !== (d < 0))) ruedaAcum = 0;
+                ruedaHora = ahora;
+                ruedaAcum += d;
+                pasos = ruedaAcum < 0 ? Math.ceil(ruedaAcum / 100) : Math.floor(ruedaAcum / 100);
+                if (!pasos) return;
+                ruedaAcum -= pasos * 100;
+            }
+            var paso = -pasos;    // rueda hacia arriba = d negativo = pasos hacia el lado de la tecla
+            balance = Math.max(-10, Math.min(10, balance + (lado === 'L' ? -paso : paso)));
+            prepararAudio();
+            aplicarBalance();
+            etiquetaBalance(this);
+        };
+    }
+    function centrarBalance(ev) {
+        if (!enDual()) return;
+        ev.preventDefault();
+        balance = 0;
+        prepararAudio();
+        aplicarBalance();
+        etiquetaBalance(this);
     }
 
     // ---------------------------------------------------------------
@@ -260,6 +486,12 @@
             var kR = tecla('R', 'Altavoz derecho: con o sin sonido de este receptor', 'drx-key-R drx-solo-dual');
             kL.addEventListener('click', function () { altavoz.L = !altavoz.L; prepararAudio(); aplicarAltavoz(); });
             kR.addEventListener('click', function () { altavoz.R = !altavoz.R; prepararAudio(); aplicarAltavoz(); });
+            // 2.1.21: balance con la rueda; doble clic, al centro (los dos clics
+            // de antes apagan y vuelven a encender el altavoz: queda como estaba)
+            kL.addEventListener('wheel', ruedaBalance('L'), { passive: false });
+            kR.addEventListener('wheel', ruedaBalance('R'), { passive: false });
+            kL.addEventListener('dblclick', centrarBalance);
+            kR.addEventListener('dblclick', centrarBalance);
             var kD = tecla('⇆', 'Disposición: ⇆ un receptor a cada lado · ⇅ uno encima del otro (más ancho de cascada)',
                 'drx-key-disp drx-solo-dual');
             kD.addEventListener('click', cambiarDisposicion);
@@ -574,6 +806,7 @@
         p._drSinTemblor = true;
         var st = p.style, poner = st.setProperty;
         var ultimo = {};
+        p._drOlvidar = function () { ultimo = {}; };
         st.setProperty = function (prop, valor, prioridad) {
             prioridad = prioridad || '';
             if (enDual() && DR.TOLERANCIA[prop] && valor !== '' && ultimo[prop] &&
@@ -610,6 +843,43 @@
         window.addEventListener('resize', function (e) { if (e.isTrusted) DR.soltar(); });
     }
 
+    // 2.1.21: al cargar en DUAL el panel cambia de tamaño muchas veces mientras
+    // se cargan los plugins; el antitemblor podía quedarse con un ancho unos px
+    // más estrecho y las teclas de abajo del MAIN salían en tres filas hasta
+    // salir y volver a entrar en DUAL. Tras entrar se le hace olvidar el tamaño
+    // guardado y se pide un reajuste limpio (como hace la tecla DUAL).
+    function reasentar() {
+        var p = document.getElementById('openwebrx-panel-receiver');
+        if (p && p._drOlvidar) p._drOlvidar();
+        DR.soltar();
+        avisarCambioTamano();
+    }
+    function reasentarLuego() {
+        [300, 1500, 4000, 11000].forEach(function (t) { setTimeout(reasentar, t); });
+    }
+    // SUB: mientras se carga, su panel se dibujaba un instante con las teclas
+    // en tres filas y luego se recolocaba (lo vio EA7CL). Queda oculto hasta
+    // que su tamaño y su fila de teclas llevan 0,4 s sin cambiar (como pronto
+    // a 1,7 s y como mucho a 6 s): aparece una vez, ya colocado.
+    function ocultarHastaAsentar() {
+        raizHtml.classList.add('drx-asentando');
+        var inicio = Date.now(), quieto = inicio, antes = '';
+        var iv = setInterval(function () {
+            var p = document.getElementById('openwebrx-panel-receiver');
+            var l = document.getElementById('owrx-rig-knob-line');
+            var tam = p ? p.offsetWidth + 'x' + p.offsetHeight + ' ' + (p.style.zoom || '') +
+                ' ' + (l ? l.offsetWidth + 'x' + l.offsetHeight : '-') : '';
+            var ahora = Date.now();
+            if (tam !== antes) { antes = tam; quieto = ahora; }
+            if ((l && ahora - inicio > 1700 && ahora - quieto > 400) || ahora - inicio > 6000) {
+                clearInterval(iv);
+                raizHtml.classList.remove('drx-asentando');
+                DR._asentadoEn = ahora - inicio;
+            }
+        }, 100);
+    }
+    if (ROL === 'sub') ocultarHastaAsentar();
+
     function cadaRato() {
         sinTemblor();
         dspEnLinea();
@@ -621,6 +891,7 @@
         }
         igualarMedia();
         if (teclas()) marcarQuitadas();
+        barraBal();
         ritFuera();
         letrero();
         pintarActivo();
@@ -793,7 +1064,7 @@
         document.body.appendChild(f);
         colocar();
         cadaRato();
-        setTimeout(avisarCambioTamano, 300);
+        reasentarLuego();
     };
 
     // capa transparente a pantalla completa para ventanas del SUB (Audio DSP)
@@ -1157,6 +1428,7 @@
             }
         } else {
             setTimeout(avisarCambioTamano, 2500);
+            reasentarLuego();
             document.addEventListener('click', function (e) {
                 if (e.target && e.target.closest && e.target.closest('#audio-dsp-icon')) {
                     setTimeout(function () { if (!dspGrande()) dspCabe(); }, 0);

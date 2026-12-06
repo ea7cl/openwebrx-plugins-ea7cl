@@ -130,3 +130,4 @@ Plugins.load('scan_pausa_ea7cl');   // EA7CL: SCAN con pausa de 5 s
 
 (function () { var m = null; try { m = window.frameElement; } catch (e) {} if (/[?&]dual(=|&|$)/.test(location.search) || (m && m.id === 'drx-sub')) Plugins.load('doble_receptor'); })();   // EA7CL: doble receptor MAIN/SUB, solo con ?dual
 Plugins.load('arreglo_modo_digital');   // EA7CL: modo digital nunca como modo base
+Plugins.load('sql_arranque_ea7cl');   // EA7CL: sin soplido de ruido al arrancar con SQL

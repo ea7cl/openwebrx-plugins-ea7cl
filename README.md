@@ -15,6 +15,7 @@ Desarrollos para el receptor OpenWebRX+ de EA7CL (Málaga). Cada desarrollo va e
 | [`rig_volumen_ea7cl/`](rig_volumen_ea7cl/) | Todo el volumen del receptor: barra VOL en el frontal de rig_skin, MUTE sin mover las barras y rueda del ratón. | ver [CHANGELOG](rig_volumen_ea7cl/CHANGELOG.md) |
 | [`rig_fil_ea7cl/`](rig_fil_ea7cl/) | Letrero FIL con desplegable (N/M/W, anchos fijos por modo, restaurar filtro) e IF SHIFT (mueve el filtro sin cambiar el ancho) en lugar de TS. | ver [CHANGELOG](rig_fil_ea7cl/CHANGELOG.md) |
 | [`scan_pausa_ea7cl/`](scan_pausa_ea7cl/) | El SCAN se para solo 5 s en cada memoria con señal y sigue con la siguiente. | ver [CHANGELOG](scan_pausa_ea7cl/CHANGELOG.md) |
+| [`sql_arranque_ea7cl/`](sql_arranque_ea7cl/) | Sin soplido de ruido al abrir la página o cambiar de modo con el SQL puesto. | ver [CHANGELOG](sql_arranque_ea7cl/CHANGELOG.md) |
 | [`rig_dx_spotter/`](rig_dx_spotter/) | Mejoras de la ventana DX CLUSTER: quién anuncia, filtro Europa, banda, comentarios y colores por modo. | ver [CHANGELOG](rig_dx_spotter/CHANGELOG.md) |
 | [`doppler_autostart/`](doppler_autostart/) | Doppler automático: elegir un satélite en SAT, en la pantalla de pases del panel o en DOP lo sintoniza y lo sigue; botón DOP encendido; TRACK sin enganches. | ver [CHANGELOG](doppler_autostart/CHANGELOG.md) |
 | [`doble_receptor/`](doble_receptor/) | Doble receptor MAIN / SUB en pantalla dividida, sobre el mismo SDR. Con modos: solo con enlace `?dual` (el instalado), para todos o apagado. | ver [CHANGELOG](doble_receptor/CHANGELOG.md) |

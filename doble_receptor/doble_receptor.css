@@ -1,4 +1,4 @@
-/* doble_receptor 2.1.21 (EA7CL) */
+/* doble_receptor 2.1.22 (EA7CL) */
 
 /* 2.1.17: panel de control algo más estrecho en DUAL (MAIN y SUB):
    columnas de 310 px en vez de 364 (en dos columnas, 636 en vez de 744) */
@@ -191,9 +191,19 @@ html.drx-marco #owrx-rig-knob-line .owrx-rig-key {
     position: relative !important;
     margin: 0 !important;
     top: auto !important; left: auto !important;
-    width: 46px;
     padding: 9px 2px 4px 2px;
+    /* 2.1.22: siempre 7 teclas por fila (14 teclas = 2 filas). Antes medían
+       46 px fijos y, como rig_skin agranda el panel (zoom) cuando la ventana
+       es más alta, en una ventana alta solo cabían 5 o 6 y salían 3 filas.
+       Ahora cada tecla es 1/7 del ancho (menos los 6 huecos), como mucho 50 px. */
+    box-sizing: border-box;
+    width: calc((100% - 36px) / 7);
+    max-width: 50px;
+    min-width: 0;
 }
+/* 2.1.22: las cajas de las teclas de zoom (ocultas en DUAL) quedaban vacías
+   pero contaban como un hueco más entre teclas y empujaban la 7.ª a otra fila */
+html.drx-marco #owrx-rig-knob-line .owrx-rig-zoom-row { display: contents !important; }
 html.drx-marco #owrx-rig-knob-line > *:not(#owrx-rig-keys-left):not(#owrx-rig-keys-right):not(#owrx-rig-keys-right2):not(#owrx-rig-knob) {
     flex-basis: 100%;
 }

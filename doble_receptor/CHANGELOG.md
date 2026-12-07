@@ -1,5 +1,10 @@
 # Historial de doble_receptor
 
+## v2.1.22 — 07-dic-2026
+- Las teclas del MAIN y del SUB salen **siempre en 2 filas de 7**. Medían 46 px fijos y rig_skin agranda el panel (zoom) cuando la ventana es más alta: en una ventana alta solo cabían 5 o 6 por fila y salían 3 filas. Ahora cada tecla mide 1/7 del ancho (como mucho 50 px, lo de antes).
+- Las cajas vacías de las teclas de zoom (ocultas en DUAL) ya no cuentan como un hueco más entre teclas.
+- Solo CSS. Probada en la Pi y en el servidor con 1836×1150, 1920×1080, 1366×768 y 1280×800, en filas y en columnas, visores plegados y abiertos. Instalada en el servidor el 07-12-2026.
+
 ## v2.1.21 — 06-dic-2026
 - **Balance L/R** de cada receptor, sin agrandar el panel: rueda del ratón encima de las teclas L o R (10 % por muesca; doble clic = centro) y barra **BAL** en la línea de VOL, que ocupa la mitad (VOL la otra mitad). Arrastrar, rueda, flechas, Inicio/Fin y 0/Esc para centrar. El LED de L o R se apaga en proporción y una etiqueta enseña el valor un momento.
 - Sin **chasquido** en los altavoces al mover el balance o pulsar L/R: los cambios de ganancia son suaves (25 ms) en vez de golpes.

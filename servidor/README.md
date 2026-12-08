@@ -9,5 +9,6 @@ Configuración y scripts del servidor que no pertenecen a un plugin concreto.
 | `scripts/filtro_detector.py` | `/usr/local/sbin/filtro_detector.py` | Filtro delante de parse2ban: decide qué avisos del detector se bloquean. |
 | `scripts/bloquear_redes.sh` | `/home/ea7cl/bloquear_redes.sh` | Bloquea redes enteras por número de AS (variable `ASNS`) e IPs sueltas (variable `IPS`) con ipset. |
 | `systemd/parada-rapida.conf` | `/etc/systemd/system/openwebrx.service.d/parada-rapida.conf` | OpenWebRX se para en 10 s en vez de 90 (su cierre acaba en unos 2 s, pero el proceso no sale solo). Poner: copiarlo, `sudo systemctl daemon-reload`. Quitar: borrarlo y lo mismo. |
+| `systemd/salida-limpia.conf` | `/etc/systemd/system/openwebrx.service.d/salida-limpia.conf` | (08-12-2026) Arreglo de verdad de la parada: OpenWebRX arranca igual, pero al acabar su cierre sale del todo sin esperar a los hilos que no paran. Se para en menos de 0,1 s y sin «timeout» (probado en la Pi). El proceso y el registro siguen llamándose «openwebrx». No toca archivos de OpenWebRX. Poner/quitar: igual que el anterior; vale para el siguiente arranque. |
 
 No se suben la lista blanca de parse2ban ni las listas generadas en `/home/ea7cl/redes_bloqueadas`.

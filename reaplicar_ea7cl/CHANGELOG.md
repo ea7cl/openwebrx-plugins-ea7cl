@@ -1,5 +1,12 @@
 # Historial de reaplicar_ea7cl
 
+## Cambios guardados 1.2.133 — 08-dic-2026 18:12
+- `policy.html`: el enlace «Reconectar» abre ahora el doble receptor (`…:8443/?dual`). Se cambió a mano en el
+  Ubuntu y `estado` daba «NO ENCAJA» porque el parche guardado aún llevaba el enlace antiguo (no era un cambio de
+  OpenWebRX). Parche rehecho y la misma página puesta en la Pi. Probado en los dos poniendo la página original del
+  paquete y lanzando `aplicar`: se repone igual y sin reiniciar OpenWebRX. Copias en
+  `/var/backups/reaplicar-ea7cl/policy-20261208-*`.
+
 ## v1.5 — 08-dic-2026
 - La foto de fondo (y cualquier copia completa) solo se vuelve a poner si `apt` dejó la **original del paquete**
   (se compara con `/var/lib/dpkg/info/openwebrx.md5sums`). Otra versión propia, como la foto de día del cron, se

@@ -52,7 +52,9 @@ sudo systemctl restart openwebrx
   gancho de apt (estereo_fm, fm_calidad, am_calidad, tetra_mejorado). Se corta unos 15 s. El 08-12-2026, al
   instalar de día las 5 primeras actualizaciones de Pro, `reaplicar_ea7cl` repuso la foto de fondo de
   noche y reinició OpenWebRX+. Hay que volver a poner la foto de día con la línea de las 05:58 del cron.
-  Por eso conviene dejar que las actualizaciones se instalen solas a las 04:00.
+  **Arreglado en reaplicar_ea7cl 1.5**: ya no pisa la foto propia ni reinicia por ella. Probado con un `apt`
+  real en el servidor, sin reinicio. Los otros complementos solo reinician si una actualización de OpenWebRX+
+  les quita su cambio.
 - Si se reinstala el servidor desde cero (por ejemplo con la copia `.run`), **hay que volver a activar Pro**
   con `activar-pro.sh`, porque la copia no lo incluye.
 - `volver-atras.sh` está **probado solo en simulación**, sobre el servidor real: indica que bajaría

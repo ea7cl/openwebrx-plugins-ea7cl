@@ -1,5 +1,11 @@
 # Historial de scan_recordado
 
+## v1.4 — 8-dic-2026
+- El botón **MEM** explica qué hace al pasar el ratón: «Memorias: elige cuáles ves y cuáles entran en el SCAN (se
+  recuerda en este navegador)». El texto está en `Plugins.scan_recordado.AYUDA`; idioma_ea7cl 0.3 lo pasa al inglés.
+- Probado en la Pi y en el Ubuntu (ayuda en ES y EN, MEM abre y cierra su ventana). Instalado en los dos el
+  08-12-2026 (copias en `/var/backups/mem-ayuda/20261208-205657-antes` y `…-210018-antes`).
+
 ## v1.3 — 8-dic-2026
 - Lleva dentro la **pausa del SCAN** (antes el plugin aparte `scan_pausa_ea7cl` 0.1, con el mismo código): el SCAN
   se para solo 5 s en cada memoria con señal y sigue con la siguiente. Se cambia con

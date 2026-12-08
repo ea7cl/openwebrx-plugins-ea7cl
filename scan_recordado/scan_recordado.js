@@ -29,7 +29,9 @@
  */
 
 Plugins.scan_recordado.no_css = true;
-Plugins.scan_recordado._version = 1.3;
+Plugins.scan_recordado._version = 1.4;
+// ayuda del botón MEM al pasar el ratón (idioma_ea7cl la pasa al inglés)
+Plugins.scan_recordado.AYUDA = 'Memorias: elige cuáles ves y cuáles entran en el SCAN (se recuerda en este navegador)';
 
 // tiempo máximo escuchando una memoria con señal, en milisegundos
 Plugins.scan_recordado.PAUSA = 5000;
@@ -210,11 +212,15 @@ Plugins.scan_recordado._crearVentana = function () {
     var me = this;
     $('<style id="ea7-mem-style"></style>').text(this._css).appendTo('head');
 
-    Plugins.addButton('mem', 'MEM', function () {
+    var boton = Plugins.addButton('mem', 'MEM', function () {
         Plugins.toggleWindow('mem');
         me._pintar();
         if ($('#plugin-window-mem').is(':visible')) me._cargarGlobales();
     });
+    if (boton) {
+        boton.title = this.AYUDA;
+        boton.setAttribute('aria-label', this.AYUDA);
+    }
     Plugins.addWindow('mem', 'Memorias',
         '<div class="ea7-mem">' +
             '<div class="ea7-mem__barra">' +

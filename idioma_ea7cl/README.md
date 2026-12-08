@@ -1,6 +1,6 @@
 # idioma_ea7cl — web en español con botón ES/EN (EA7CL)
 
-Plugin de receptor para OpenWebRX+, versión **0.2**. Instalado en el servidor `openwebrx` el 08-dic-2026,
+Plugin de receptor para OpenWebRX+, versión **0.3**. Instalado en el servidor `openwebrx` el 08-dic-2026,
 idéntico al de este repositorio.
 
 ## Qué hace

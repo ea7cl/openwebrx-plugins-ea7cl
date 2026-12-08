@@ -22,7 +22,7 @@
  * dirección de la página.
  */
 Plugins.idioma_ea7cl = Plugins.idioma_ea7cl || {};
-Plugins.idioma_ea7cl._version = 0.2;
+Plugins.idioma_ea7cl._version = 0.3;
 Plugins.idioma_ea7cl.no_css = true;
 Plugins.idioma_ea7cl.BOTON = 'arriba';   // elegido por EA7CL el 08-12-2026
 
@@ -278,6 +278,7 @@ Plugins.idioma_ea7cl.PARES = [
 	['IF SHIFT: moves the filter without changing its width. Click to change it', 'IF SHIFT: desplaza el filtro sin cambiar el ancho. Clic para cambiarlo'],
 	['Volume (also with the mouse wheel)', 'Volumen (también con la rueda del ratón)'],
 	['Memories', 'Memorias'],
+	['Memories: choose which ones you see and which ones go into the SCAN (remembered in this browser)', 'Memorias: elige cuáles ves y cuáles entran en el SCAN (se recuerda en este navegador)'],
 	['Show all', 'Ver todas'],
 	['Scan all', 'Scan todas'],
 	['Scan none', 'Scan ninguna'],

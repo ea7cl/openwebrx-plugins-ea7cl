@@ -1,6 +1,6 @@
 # idioma_ea7cl — web en español con botón ES/EN (EA7CL)
 
-Plugin de receptor para OpenWebRX+, versión **0.3**. Instalado en el servidor `openwebrx` el 08-dic-2026,
+Plugin de receptor para OpenWebRX+, versión **0.4**. Instalado en el servidor `openwebrx` el 08-dic-2026,
 idéntico al de este repositorio.
 
 ## Qué hace
@@ -8,8 +8,10 @@ idéntico al de este repositorio.
 - La página del receptor sale **siempre en español**: traduce lo que aún venía en inglés (Audio DSP,
   atajos de teclado, editor y buscador de marcadores, Doppler, tablas de los modos digitales, pantalla
   PROP de rig_skin, mensajes del registro…) y pule traducciones a medias de las páginas.
-- Un botón pequeño detrás de «Ajustes», en la cabecera, dice el idioma puesto: **ES** con fondo verde,
-  **EN** con fondo rojo. Al pulsarlo cambia al otro idioma sin recargar.
+- Un botón pequeño detrás de «Ajustes», en la cabecera, dice el idioma puesto: **ES** sobre la bandera de
+  España con brillo verde, **EN** sobre la del Reino Unido con brillo rojo. Las banderas van dibujadas en SVG
+  dentro del plugin (nítidas, sin archivos aparte y también en Windows, que no pinta las banderas emoji).
+  Al pulsarlo cambia al otro idioma sin recargar.
 - En inglés devuelve los textos originales de OpenWebRX+, deshace lo que traduce `rig_skin_es` (al que deja
   quieto mientras tanto) y pasa al inglés los textos de los plugins EA7CL.
 - Cada oyente tiene su elección, guardada en su navegador (clave `ea7_idioma`). Quien entra por primera

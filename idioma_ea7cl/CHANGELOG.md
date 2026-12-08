@@ -1,5 +1,9 @@
 # Historial de idioma_ea7cl
 
+## v0.4 — 08-dic-2026
+- Botón con la bandera de fondo: España para ES y Reino Unido para EN, dibujadas en SVG. Letras con contorno negro y brillo verde (ES) o rojo (EN) alrededor. Algo más grande (unos 32 × 22 px).
+- Probado en la Pi y en el Ubuntu (ES → EN → ES). Instalado en los dos el 08-12-2026 (copias en `/var/backups/idioma_ea7cl/20261208-220720-banderas-antes` y `…-221031-banderas-antes`).
+
 ## v0.3 — 08-dic-2026
 - Traduce al inglés la nueva ayuda del botón MEM (scan_recordado 1.4).
 - Comprobada también en el Ubuntu la pantalla PROP (BUENA / REGULAR / MALA). Instalado en la Pi y en el servidor `openwebrx` el 08-12-2026.

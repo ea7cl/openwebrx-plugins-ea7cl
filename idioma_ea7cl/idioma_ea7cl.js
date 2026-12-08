@@ -22,7 +22,7 @@
  * dirección de la página.
  */
 Plugins.idioma_ea7cl = Plugins.idioma_ea7cl || {};
-Plugins.idioma_ea7cl._version = 0.3;
+Plugins.idioma_ea7cl._version = 0.4;
 Plugins.idioma_ea7cl.no_css = true;
 Plugins.idioma_ea7cl.BOTON = 'arriba';   // elegido por EA7CL el 08-12-2026
 
@@ -509,17 +509,32 @@ Plugins.idioma_ea7cl._crearBoton = function () {
 		b = document.createElement('div');
 		b.className = 'idioma-ea7cl-arriba';
 		fila.appendChild(b);
+		// banderas dibujadas (SVG): nítidas a cualquier tamaño y en cualquier
+		// sistema (Windows no pinta las banderas emoji)
+		var svg = function (s) { return 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")'; };
+		var ESP = svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2" preserveAspectRatio="none">' +
+			'<rect width="3" height="2" fill="#AA151B"/><rect y=".5" width="3" height="1" fill="#F1BF00"/></svg>');
+		var GBR = svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30" preserveAspectRatio="none">' +
+			'<clipPath id="t"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath>' +
+			'<rect width="60" height="30" fill="#012169"/>' +
+			'<path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/>' +
+			'<path d="M0,0L60,30M60,0L0,30" clip-path="url(#t)" stroke="#C8102E" stroke-width="4"/>' +
+			'<path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/>' +
+			'<path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></svg>');
+		var B = '.openwebrx-main-buttons .idioma-ea7cl-arriba';
 		$('<style id="idioma-ea7cl-css"></style>').text(
-			'.openwebrx-main-buttons .idioma-ea7cl-arriba{display:inline-block;align-self:flex-start;vertical-align:top;' +
-			'margin:2px 2px 0 4px;cursor:pointer;font:bold 11px/1 sans-serif;letter-spacing:.5px;' +
-			'color:#fff;padding:3px 5px;border-radius:8px;text-shadow:0 1px 1px rgba(0,0,0,.6);' +
-			'border:1px solid rgba(255,255,255,.45);-webkit-user-select:none;user-select:none;' +
+			B + '{display:inline-block;align-self:flex-start;vertical-align:top;box-sizing:border-box;' +
+			'margin:2px 2px 0 4px;cursor:pointer;font:900 12px/1 sans-serif;letter-spacing:.5px;' +
+			'min-width:32px;text-align:center;color:#fff;padding:4px 6px;border-radius:4px;' +
+			'background-size:100% 100%;background-repeat:no-repeat;' +
+			// letras con contorno negro para que se lean encima de la bandera
+			'text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000;' +
+			'border:1px solid rgba(255,255,255,.7);-webkit-user-select:none;user-select:none;' +
 			'transition:filter .15s,box-shadow .15s}' +
-			'.openwebrx-main-buttons .idioma-ea7cl-arriba.idioma-ea7cl-es{background:linear-gradient(#2fa35a,#1a6b38);' +
-			'border-color:#6ff08f;box-shadow:0 0 6px rgba(111,240,143,.55)}' +
-			'.openwebrx-main-buttons .idioma-ea7cl-arriba.idioma-ea7cl-en{background:linear-gradient(#d04545,#8e2323);' +
-			'border-color:#ff8a8a;box-shadow:0 0 6px rgba(255,107,107,.55)}' +
-			'.openwebrx-main-buttons .idioma-ea7cl-arriba:hover{filter:brightness(1.2)}'
+			// borde que brilla: verde en español, rojo en inglés
+			B + '.idioma-ea7cl-es{background-image:' + ESP + ';box-shadow:0 0 0 1px #2fa35a,0 0 6px rgba(111,240,143,.7)}' +
+			B + '.idioma-ea7cl-en{background-image:' + GBR + ';box-shadow:0 0 0 1px #d04545,0 0 6px rgba(255,107,107,.7)}' +
+			B + ':hover{filter:brightness(1.15)}'
 		).appendTo('head');
 	} else {
 		if (!Plugins.addButton) return;

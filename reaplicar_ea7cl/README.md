@@ -47,7 +47,7 @@ En el servidor, desde la carpeta del repositorio:
 ```bash
 cd ~/openwebrx-plugins-ea7cl/reaplicar_ea7cl
 sudo bash scripts/reaplicar_ea7cl-install.sh     # instala y enseña el estado; no cambia OpenWebRX
-sudo reaplicar_ea7cl aplicar                     # pone los cambios que falten y reinicia OpenWebRX
+sudo reaplicar_ea7cl aplicar                     # pone los cambios que falten (reinicia OpenWebRX solo si toca Python)
 sudo reaplicar_ea7cl estado                      # todo debe salir «puesto»
 ```
 
@@ -84,10 +84,12 @@ sudo cp apt-hora/apt-daily-upgrade.timer.conf /etc/systemd/system/apt-daily-upgr
 sudo systemctl daemon-reload && systemctl list-timers apt-daily.timer apt-daily-upgrade.timer
 ```
 
-- La foto guardada en reaplicar debe ser la **de noche**. Durante el día `reaplicar_ea7cl estado` sale
-  `SIN PONER` para la foto: es normal.
-- Si se instala algo con `apt` durante el día, vuelve la foto de noche. Se arregla lanzando a mano la línea
-  del cron de las 05:58.
+- **Desde la 1.5**, una copia completa (la foto) solo se vuelve a poner si `apt` dejó la **original del
+  paquete**. Si hay otra foto tuya (la de día o la de noche), se respeta: `estado` dice
+  `puesto … (otra versión propia)`. Así, instalar algo con `apt` de día ya no cambia la foto.
+- **Desde la 1.5**, OpenWebRX solo se reinicia si se volvió a poner algo de Python (fuera de `htdocs/`).
+  Fotos, estilos, `.js` y `.html` los lee OpenWebRX del disco en cada visita, así que no hace falta reiniciar
+  por ellos. Antes, cualquier cambio reiniciaba OpenWebRX y cortaba unos 15 s a los oyentes.
 - Volver atrás: borrar los dos `ea7cl-hora.conf` y `sudo systemctl daemon-reload`.
 
 ## Desinstalar

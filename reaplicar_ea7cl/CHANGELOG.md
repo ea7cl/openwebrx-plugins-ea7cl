@@ -1,5 +1,17 @@
 # Historial de reaplicar_ea7cl
 
+## v1.5 — 08-dic-2026
+- La foto de fondo (y cualquier copia completa) solo se vuelve a poner si `apt` dejó la **original del paquete**
+  (se compara con `/var/lib/dpkg/info/openwebrx.md5sums`). Otra versión propia, como la foto de día del cron, se
+  respeta. Antes, cualquier `apt` de día ponía la foto de noche.
+- OpenWebRX solo se reinicia si se volvió a poner algo de Python. Los archivos de `htdocs/` (fotos, css, js, html)
+  OpenWebRX los lee del disco en cada visita. Antes, el 07-12 y el 08-12 a las 13:10, se reinició (15 s sin servicio)
+  solo por la foto.
+- Probado en la Pi con 4 casos (foto guardada, otra foto propia, foto original del paquete, parche de Python quitado)
+  y con un `apt-get install --reinstall` real: OpenWebRX no se reinicia y la foto no cambia. Lo mismo en el Ubuntu
+  (08-12-2026 13:30, mismo proceso de OpenWebRX antes y después). Instalado en la Pi y en el Ubuntu; la 1.4 está
+  guardada en `/var/backups/reaplicar-ea7cl/1.4/`.
+
 ## v1.4 — 08-dic-2026
 - Se quita `foto_fondo_ea7cl` (de la v1.3). En su lugar, la actualización automática de Ubuntu (que lanza
   reaplicar) pasa a las 04:00 y la descarga a las 03:00, antes del apagado de las 04:50 (`apt-hora/`). El cron

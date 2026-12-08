@@ -1,5 +1,5 @@
 #!/bin/bash
-# reaplicar_ea7cl (EA7CL) · vuelve a poner tus cambios propios en OpenWebRX+ tras cada actualización.
+# reaplicar_ea7cl 1.5 (EA7CL) · vuelve a poner tus cambios propios en OpenWebRX+ tras cada actualización.
 #
 #   reaplicar_ea7cl guardar   guarda tus cambios actuales (los compara con el paquete original)
 #   reaplicar_ea7cl estado    dice qué cambios están puestos
@@ -68,8 +68,20 @@ PY
   log "guardados los cambios de OpenWebRX $VER: $(ls "$BASE/parches" | wc -l) parches y $(ls "$BASE/copias" | wc -l) copias completas"
 }
 
+# Los archivos de htdocs (fotos, estilos, js, html) OpenWebRX los lee del disco en cada visita:
+# cambiarlos no necesita reiniciar. Solo se reinicia si cambia algo fuera de htdocs (Python).
+HTDOCS=/usr/lib/python3/dist-packages/htdocs/
+MD5S=/var/lib/dpkg/info/openwebrx.md5sums
+marca_cambio() { CAMBIADO=1; case "$1" in "$HTDOCS"*) ;; *) REINICIAR=1 ;; esac; }
+# ¿El archivo es el ORIGINAL del paquete (apt lo ha vuelto a poner)? Si no se puede saber, se trata como original.
+es_original() {
+  local m; [ -f "$1" ] || return 0; [ -r "$MD5S" ] || return 0
+  m=$(awk -v p="${1#/}" '$2==p{print $1; exit}' "$MD5S"); [ -n "$m" ] || return 0
+  [ "$(md5sum < "$1" | cut -d' ' -f1)" = "$m" ]
+}
+
 recorrer() {   # $1 = aplicar | estado
-  local p c f n CAMBIADO=0 MAL=0
+  local p c f n CAMBIADO=0 REINICIAR=0 MAL=0
   [ -d "$BASE/parches" ] || { say "No hay cambios guardados todavía: ejecuta  reaplicar_ea7cl guardar"; exit 0; }
   for p in "$BASE"/parches/*.patch; do
     [ -e "$p" ] || continue
@@ -81,7 +93,7 @@ recorrer() {   # $1 = aplicar | estado
     fi
     if [ "$1" = aplicar ]; then
       mkdir -p "$COPIAS/$VER"; cp -p "$f" "$COPIAS/$VER/$n"
-      if patch -s -f --no-backup-if-mismatch "$f" < "$p" >/dev/null 2>&1; then log "puesto de nuevo  $f"; CAMBIADO=1
+      if patch -s -f --no-backup-if-mismatch "$f" < "$p" >/dev/null 2>&1; then log "puesto de nuevo  $f"; marca_cambio "$f"
       else log "ERROR al poner $f (copia en $COPIAS/$VER/$n)"; MAL=1; fi
     else say "SIN PONER   $f"; MAL=1; fi
   done
@@ -89,13 +101,17 @@ recorrer() {   # $1 = aplicar | estado
     [ -e "$c" ] || continue
     n=$(basename "$c"); f="/$(echo "$n" | tr '%' '/')"
     if cmp -s "$c" "$f"; then say "puesto      $f"; continue; fi
+    # Otra versión propia (p. ej. la foto de día que pone el cron): es tuya, no se pisa.
+    if ! es_original "$f"; then say "puesto      $f (otra versión propia)"; continue; fi
     if [ "$1" = aplicar ]; then
       mkdir -p "$COPIAS/$VER"; [ -f "$f" ] && cp -p "$f" "$COPIAS/$VER/$n"
-      cp -p "$c" "$f" && { log "copiado de nuevo $f"; CAMBIADO=1; }
+      cp -p "$c" "$f" && { log "copiado de nuevo $f"; marca_cambio "$f"; }
     else say "SIN PONER   $f"; MAL=1; fi
   done
-  if [ "$1" = aplicar ] && [ $CAMBIADO = 1 ] && [ -z "$RE_SIN_REINICIO" ]; then
+  if [ "$1" = aplicar ] && [ $REINICIAR = 1 ] && [ -z "$RE_SIN_REINICIO" ]; then
     systemctl restart openwebrx && log "OpenWebRX reiniciado para cargar los cambios"
+  elif [ "$1" = aplicar ] && [ $CAMBIADO = 1 ]; then
+    log "solo cambios de la página (htdocs): no hace falta reiniciar OpenWebRX"
   fi
   say "OpenWebRX $VER · $([ $MAL = 0 ] && echo 'todo puesto' || echo 'HAY AVISOS (mira arriba)')"
 }

@@ -75,6 +75,7 @@ window.rig_skin_config = {
 Plugins.load('rig_skin');
 // Plugins.load('rig_zoom');
 Plugins.load('rig_skin_es');
+Plugins.load('idioma_ea7cl');   // EA7CL: web en español con botón ES/EN
 Plugins.load('perfil_recordado');
 Plugins.load('rig_colores_ea7cl');
 Plugins.load('rig_volumen_ea7cl');

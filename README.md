@@ -11,6 +11,7 @@ Desarrollos para el receptor OpenWebRX+ de EA7CL (Málaga). Cada desarrollo va e
 | [`scan_recordado/`](scan_recordado/) | Todo el SCAN de memorias: botón MEM (cada oyente elige qué memorias ve y cuáles entran en el SCAN, y se recuerda al volver a abrir el SDR) y pausa de 5 s en cada memoria con señal (antes `scan_pausa_ea7cl/`). | ver [CHANGELOG](scan_recordado/CHANGELOG.md) |
 | [`meshtastic_narrow/`](meshtastic_narrow/) | Modo Meshtastic Narrow (62,5 kHz, SF7-9) para la red SFNarrow de 869,618 MHz, junto al Meshtastic normal: mensajes en su panel y nodos en el mapa. | ver [CHANGELOG](meshtastic_narrow/CHANGELOG.md) |
 | [`rig_skin_es/`](rig_skin_es/) | Traduce al español los textos de rig_skin. | ver [CHANGELOG](rig_skin_es/CHANGELOG.md) |
+| [`idioma_ea7cl/`](idioma_ea7cl/) | Web del receptor siempre en español, con botón ES (verde) / EN (rojo) detrás de «Ajustes» para verla en inglés. | ver [CHANGELOG](idioma_ea7cl/CHANGELOG.md) |
 | [`rig_colores_ea7cl/`](rig_colores_ea7cl/) | Colores y tamaños de letra propios del aspecto rig_skin. | ver [CHANGELOG](rig_colores_ea7cl/CHANGELOG.md) |
 | [`rig_volumen_ea7cl/`](rig_volumen_ea7cl/) | Todo el volumen del receptor: barra VOL y balance BAL en el frontal de rig_skin, MUTE sin mover las barras y rueda del ratón. | ver [CHANGELOG](rig_volumen_ea7cl/CHANGELOG.md) |
 | [`rig_fil_ea7cl/`](rig_fil_ea7cl/) | Letrero FIL con desplegable (N/M/W, anchos fijos por modo, restaurar filtro) e IF SHIFT (mueve el filtro sin cambiar el ancho) en lugar de TS. | ver [CHANGELOG](rig_fil_ea7cl/CHANGELOG.md) |

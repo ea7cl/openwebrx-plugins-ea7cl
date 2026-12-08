@@ -1,5 +1,11 @@
 # Historial de reaplicar_ea7cl
 
+## v1.4 — 08-dic-2026
+- Se quita `foto_fondo_ea7cl` (de la v1.3). En su lugar, la actualización automática de Ubuntu (que lanza
+  reaplicar) pasa a las 04:00 y la descarga a las 03:00, antes del apagado de las 04:50 (`apt-hora/`). El cron
+  de la foto vuelve al `cp` de siempre y la foto de día ya no se pisa.
+- Instalado en el Ubuntu el 08-12-2026 (copias en `/var/backups/foto-fondo/`).
+
 ## v1.3 — 08-dic-2026
 - Nuevo `foto_fondo_ea7cl`: el cron lo usa para poner la foto de fondo de día y de noche. Copia la foto en
   OpenWebRX y en la copia guardada de reaplicar_ea7cl. Con un `cp` normal, la actualización de `apt` de la

@@ -17,7 +17,7 @@ No guarda lo que ya gestionan `fm_calidad`, `am_calidad` y `estereo_fm`: tienen 
 | `cambios-1.2.132/parches/` | Los 17 cambios para OpenWebRX+ 1.2.132 (el de `direwolf.py` ya viene de serie) |
 | `cambios-1.2.130/` | Los mismos cambios para OpenWebRX+ 1.2.130 (18 parches) | `/usr/local/share/reaplicar-ea7cl/parches/` |
 | `cambios-1.2.132/copias/` | Archivos que se copian enteros (el fondo `openwebrx-background-cool-blue.webp`) | `/usr/local/share/reaplicar-ea7cl/copias/` |
-| `foto_fondo_ea7cl` | Cambia la foto de fondo desde el cron, en OpenWebRX **y** en la copia guardada (ver abajo) | `/usr/local/sbin/foto_fondo_ea7cl` |
+| `apt-hora/*.conf` | Adelantan la actualización automática de Ubuntu a las 04:00 (ver abajo) | `/etc/systemd/system/apt-daily*.timer.d/ea7cl-hora.conf` |
 | `propios/sessionstats.py` | Archivo nuevo de estadísticas de sesiones; lo necesita el cambio de `connection.py` | `/usr/lib/python3/dist-packages/owrx/` |
 
 El nombre de cada parche es la ruta del archivo con `%` en lugar de `/`.
@@ -71,16 +71,24 @@ sudo reaplicar_ea7cl guardar
 
 La foto de fondo es una de las copias guardadas. Si el cron la cambia con un simple `cp`, tras la siguiente
 actualización de `apt` reaplicar_ea7cl vuelve a poner la foto guardada (pasó el 07 y el 08-12-2026: se quedaba
-la del palmeral todo el día). Por eso el cron usa `foto_fondo_ea7cl`, que copia la foto en los dos sitios.
-En el crontab de root (`sudo crontab -e`):
+la del palmeral todo el día, porque la actualización automática era a las 06:00 + hasta 60 min al azar).
 
-```
-58 5 * * * /usr/local/sbin/foto_fondo_ea7cl "/home/ea7cl/copias/foto puerto" >/dev/null 2>&1
-0 0 * * * /usr/local/sbin/foto_fondo_ea7cl "/home/ea7cl/copias/foto palmeral" >/dev/null 2>&1
+Por eso la actualización automática se hace **de madrugada, antes del apagado de las 04:50**: descarga a las
+03:00 y actualización a las 04:00, sin retraso al azar. Lo que repone reaplicar a esa hora es la foto de noche
+guardada, y a las 05:58 el cron pone la de día con su `cp` de siempre, sin que nada la toque hasta las 00:00.
+
+```bash
+sudo mkdir -p /etc/systemd/system/apt-daily.timer.d /etc/systemd/system/apt-daily-upgrade.timer.d
+sudo cp apt-hora/apt-daily.timer.conf /etc/systemd/system/apt-daily.timer.d/ea7cl-hora.conf
+sudo cp apt-hora/apt-daily-upgrade.timer.conf /etc/systemd/system/apt-daily-upgrade.timer.d/ea7cl-hora.conf
+sudo systemctl daemon-reload && systemctl list-timers apt-daily.timer apt-daily-upgrade.timer
 ```
 
-Vale la carpeta o el propio `.webp`. Registro en `/var/log/foto_fondo_ea7cl.log`. El desinstalador no lo
-quita, porque el cron lo sigue usando; sin reaplicar_ea7cl solo copia la foto a OpenWebRX.
+- La foto guardada en reaplicar debe ser la **de noche**. Durante el día `reaplicar_ea7cl estado` sale
+  `SIN PONER` para la foto: es normal.
+- Si se instala algo con `apt` durante el día, vuelve la foto de noche. Se arregla lanzando a mano la línea
+  del cron de las 05:58.
+- Volver atrás: borrar los dos `ea7cl-hora.conf` y `sudo systemctl daemon-reload`.
 
 ## Desinstalar
 

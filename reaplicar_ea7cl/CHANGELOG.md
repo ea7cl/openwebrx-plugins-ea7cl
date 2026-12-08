@@ -1,5 +1,11 @@
 # Historial de reaplicar_ea7cl
 
+## v1.3 — 08-dic-2026
+- Nuevo `foto_fondo_ea7cl`: el cron lo usa para poner la foto de fondo de día y de noche. Copia la foto en
+  OpenWebRX y en la copia guardada de reaplicar_ea7cl. Con un `cp` normal, la actualización de `apt` de la
+  mañana volvía a poner la foto vieja. El instalador lo pone en `/usr/local/sbin/`.
+- Instalado en el Ubuntu el 08-12-2026 (crontab de antes en `/var/backups/foto-fondo/`).
+
 ## v1.2 — 06-dic-2026
 - Cambios guardados de OpenWebRX+ **1.2.133** (`cambios-1.2.133/`: 18 parches y el fondo); los 18 encajan
   en un 1.2.133 limpio. El instalador los usa en la 1.2.133 y siguientes.

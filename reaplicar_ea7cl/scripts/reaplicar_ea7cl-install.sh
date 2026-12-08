@@ -44,6 +44,7 @@ echo "Copia de lo que había: $K"
 
 # 2. Programa y aviso de apt
 install -m 755 "$AQUI/reaplicar_ea7cl" "$SBIN/reaplicar_ea7cl"
+[ -f "$AQUI/foto_fondo_ea7cl" ] && install -m 755 "$AQUI/foto_fondo_ea7cl" "$SBIN/foto_fondo_ea7cl"
 install -m 644 "$AQUI/99owrx-reaplicar-ea7cl" "$APTD/99owrx-reaplicar-ea7cl"
 echo "Instalado $SBIN/reaplicar_ea7cl y el aviso $APTD/99owrx-reaplicar-ea7cl"
 

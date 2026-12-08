@@ -1,13 +1,13 @@
 #!/bin/bash
-# Desinstala el plugin scan_recordado (ventana MEM) y el vigilante que regenera memorias.json.
-# No borra nada: guarda init.js, la carpeta del plugin y el generador en /home/ea7cl/desinstalado-scan_recordado-FECHA.
+# Desinstala el plugin scan_recordado (ventana MEM y pausa del SCAN) y el vigilante que regenera memorias.json.
+# No borra nada: guarda init.js, la carpeta del plugin y el generador en /var/backups/scan_recordado/desinstalado-FECHA.
 # Las elecciones de cada oyente siguen en su navegador, pero ya nadie las usa.
 # Uso:  sudo bash ~/scan-recordado-uninstall.sh
 set -e
 if [ "$(id -u)" -ne 0 ]; then echo "Hay que ejecutarlo con sudo" >&2; exit 1; fi
 D=${D:-/usr/lib/python3/dist-packages/htdocs/plugins/receiver}
 TS=$(date +%Y-%m-%d-%H%M)
-BK=${BK:-/home/ea7cl/desinstalado-scan_recordado-$TS}
+BK=${BK:-/var/backups/scan_recordado/desinstalado-$TS}
 U=scan-recordado-memorias
 SD=${SD:-/etc/systemd/system}
 H=${H:-/home/ea7cl}

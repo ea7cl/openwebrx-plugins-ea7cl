@@ -17,10 +17,75 @@
  *
  * No modifica toggle_scannable: escucha el mismo clic derecho y guarda el
  * resultado.
+ *
+ * Pausa del SCAN (antes plugin aparte, scan_pausa_ea7cl 0.1): el SCAN de
+ * OpenWebRX se queda en una memoria mientras tenga señal, aunque sea mucho
+ * tiempo. Aquí se queda como mucho PAUSA milisegundos (5 s) y sigue con la
+ * siguiente memoria que tenga señal. Si no hay otra con señal, sigue
+ * escuchando la misma y vuelve a mirar pasados otros 5 s. Si la señal se va
+ * antes, sigue enseguida, igual que el original. Solo cambia
+ * Scanner.prototype.scan (lib/Scanner.js); el SUB del doble receptor carga
+ * este mismo plugin y tiene la misma pausa.
  */
 
 Plugins.scan_recordado.no_css = true;
-Plugins.scan_recordado._version = 1.2;
+Plugins.scan_recordado._version = 1.3;
+
+// tiempo máximo escuchando una memoria con señal, en milisegundos
+Plugins.scan_recordado.PAUSA = 5000;
+
+// SCAN con pausa: sustituye Scanner.prototype.scan (el resto del escáner es el original)
+Plugins.scan_recordado._ponerPausa = function () {
+    if (typeof Scanner === 'undefined' || !Scanner.prototype) {
+        console.error('scan_recordado: no encuentro el escáner de OpenWebRX (Scanner.js); el SCAN queda sin pausa.');
+        return;
+    }
+    var me = this;
+
+    Scanner.prototype.scan = function () {
+        // sin escanear o sin memorias: nada (como el original)
+        if (!this.timer || !this.bookmarks || !this.bookmarks.length) return;
+
+        // umbral del deslizador SQL (igual que el original)
+        var $slider = $('#openwebrx-panel-receiver .openwebrx-squelch-slider');
+        this.threshold = $slider.val() - 13.0;
+
+        var n = this.bookmarks.length;
+        var ahora = Date.now();
+        var desde = 0;
+        var anterior = -1;
+
+        if (this.current >= 0) {
+            var conSenal = this.bookmarks[this.current].level > this.threshold;
+            // con señal y sin agotar la pausa: seguir escuchando
+            if (conSenal && ahora - (this._tParada || 0) < me.PAUSA) return;
+            // pausa agotada o señal perdida: buscar desde la siguiente memoria
+            anterior = this.current;
+            desde = (this.current + 1) % n;
+            this.current = -1;
+        }
+
+        var cur = desde;
+        for (var j = 0; j < n; ++j) {
+            var b = this.bookmarks[cur];
+            if (b.level > this.threshold) {
+                // la única con señal es la que ya se escucha: quedarse sin volver
+                // a sintonizar (no se toca el filtro) y mirar otra vez en 5 s
+                if (cur === anterior) {
+                    this.current = cur;
+                    this._tParada = ahora;
+                    return;
+                }
+                if (UI.tuneBookmark(b)) {
+                    this.current = cur;
+                    this._tParada = ahora;
+                    return;
+                }
+            }
+            cur = (cur + 1) % n;
+        }
+    };
+};
 
 Plugins.scan_recordado._clave = 'ea7_scan_recordado';
 Plugins.scan_recordado._claveOcultas = 'ea7_mem_ocultas';
@@ -303,6 +368,9 @@ Plugins.scan_recordado._pintarOtras = function () {
 };
 
 Plugins.scan_recordado.init = function () {
+    // la pausa no necesita utils: se pone siempre
+    this._ponerPausa();
+
     if (!Plugins.isLoaded('utils', 0.4)) {
         console.error('scan_recordado necesita el plugin "utils >= 0.4".');
         return false;

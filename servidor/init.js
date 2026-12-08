@@ -32,9 +32,9 @@ Plugins.load('colorful_spectrum');
 // Plugins.load('https://0xaf.github.io/openwebrxplus-plugins/receiver/screenshot/screenshot.js');
 Plugins.load('screenshot');
 
-Plugins.load('https://0xaf.github.io/openwebrxplus-plugins/receiver/toggle_scannable/toggle_scannable.js');
+// Plugins.load('https://0xaf.github.io/openwebrxplus-plugins/receiver/toggle_scannable/toggle_scannable.js');
+Plugins.load('toggle_scannable');   // EA7CL: copia local traducida
 Plugins.load('scan_recordado');   // EA7CL: recordar las marcas de scan de cada oyente
-// Plugins.load('toggle_scannable');
 
 // --- S-METER CONFIGURATION (init.js) ---
 // Paste this into your init.js before Plugins.load('smeter')
@@ -126,7 +126,6 @@ try { if (!localStorage.getItem('ea7_tema_rig')) { localStorage.setItem('ea7_tem
 Plugins.load('botones_ea7cl');
 Plugins.load('meshtastic_narrow');   // EA7CL: panel de mensajes para el modo Meshtastic Narrow
 Plugins.load('estereo_fm');   // EA7CL: FM y DAB en estéreo (owrx-estereo)
-Plugins.load('scan_pausa_ea7cl');   // EA7CL: SCAN con pausa de 5 s
 
 (function () { var m = null; try { m = window.frameElement; } catch (e) {} if (/[?&]dual(=|&|$)/.test(location.search) || (m && m.id === 'drx-sub')) Plugins.load('doble_receptor'); })();   // EA7CL: doble receptor MAIN/SUB, solo con ?dual
 Plugins.load('arreglo_modo_digital');   // EA7CL: modo digital nunca como modo base

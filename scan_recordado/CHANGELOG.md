@@ -1,5 +1,15 @@
 # Historial de scan_recordado
 
+## v1.3 — 8-dic-2026
+- Lleva dentro la **pausa del SCAN** (antes el plugin aparte `scan_pausa_ea7cl` 0.1, con el mismo código): el SCAN
+  se para solo 5 s en cada memoria con señal y sigue con la siguiente. Se cambia con
+  `Plugins.scan_recordado.PAUSA = 5000;` (milisegundos). La pausa se pone aunque falte `utils`.
+- El instalador quita de `init.js` la carga de `scan_pausa_ea7cl` y guarda su carpeta en la copia. Las copias van
+  ahora a `/var/backups/scan_recordado/FECHA` (nada en la carpeta de plugins ni en `/home/ea7cl`).
+- Lo que guarda cada navegador no cambia (`ea7_scan_recordado` y `ea7_mem_ocultas`).
+- Probado en la Pi en normal y con `?dual` (MAIN y SUB con la pausa, consola sin errores). Instalado en la Pi y en
+  el Ubuntu el 08-12-2026 (copias en `/var/backups/scan_recordado/20261208-194258` y `…-194811`).
+
 ## v1.2 — 3-nov-2026
 - El buscador de MEM encuentra memorias de otros perfiles y, al pulsarlas, cambia de perfil
   y las sintoniza (con profile_jump). Una letra busca por inicial; más letras, por contenido.

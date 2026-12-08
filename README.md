@@ -8,13 +8,12 @@ Desarrollos para el receptor OpenWebRX+ de EA7CL (Málaga). Cada desarrollo va e
 | [`botones_ea7cl/`](botones_ea7cl/) | Aspecto común, estilo LED, para todos los botones de la columna de plugins (AZ, DOP, LST…). | ver [CHANGELOG](botones_ea7cl/CHANGELOG.md) |
 | [`listeners/`](listeners/) | LST: oyentes en directo (plugin de 0xAF) con las modificaciones EA7CL. | ver [CHANGELOG](listeners/CHANGELOG.md) |
 | [`contador/`](contador/) | Contador de visitas propio (visitas, únicos y países) en la cabecera, sin servicios externos. Instalación genérica para cualquier OpenWebRX+ en su [README](contador/README.md). | ver [CHANGELOG](contador/CHANGELOG.md) |
-| [`scan_recordado/`](scan_recordado/) | Botón MEM: cada oyente elige qué memorias ve y cuáles entran en el SCAN, y se recuerda al volver a abrir el SDR. | ver [CHANGELOG](scan_recordado/CHANGELOG.md) |
+| [`scan_recordado/`](scan_recordado/) | Todo el SCAN de memorias: botón MEM (cada oyente elige qué memorias ve y cuáles entran en el SCAN, y se recuerda al volver a abrir el SDR) y pausa de 5 s en cada memoria con señal (antes `scan_pausa_ea7cl/`). | ver [CHANGELOG](scan_recordado/CHANGELOG.md) |
 | [`meshtastic_narrow/`](meshtastic_narrow/) | Modo Meshtastic Narrow (62,5 kHz, SF7-9) para la red SFNarrow de 869,618 MHz, junto al Meshtastic normal: mensajes en su panel y nodos en el mapa. | ver [CHANGELOG](meshtastic_narrow/CHANGELOG.md) |
 | [`rig_skin_es/`](rig_skin_es/) | Traduce al español los textos de rig_skin. | ver [CHANGELOG](rig_skin_es/CHANGELOG.md) |
 | [`rig_colores_ea7cl/`](rig_colores_ea7cl/) | Colores y tamaños de letra propios del aspecto rig_skin. | ver [CHANGELOG](rig_colores_ea7cl/CHANGELOG.md) |
 | [`rig_volumen_ea7cl/`](rig_volumen_ea7cl/) | Todo el volumen del receptor: barra VOL y balance BAL en el frontal de rig_skin, MUTE sin mover las barras y rueda del ratón. | ver [CHANGELOG](rig_volumen_ea7cl/CHANGELOG.md) |
 | [`rig_fil_ea7cl/`](rig_fil_ea7cl/) | Letrero FIL con desplegable (N/M/W, anchos fijos por modo, restaurar filtro) e IF SHIFT (mueve el filtro sin cambiar el ancho) en lugar de TS. | ver [CHANGELOG](rig_fil_ea7cl/CHANGELOG.md) |
-| [`scan_pausa_ea7cl/`](scan_pausa_ea7cl/) | El SCAN se para solo 5 s en cada memoria con señal y sigue con la siguiente. | ver [CHANGELOG](scan_pausa_ea7cl/CHANGELOG.md) |
 | [`sql_arranque_ea7cl/`](sql_arranque_ea7cl/) | Sin soplido de ruido al abrir la página o cambiar de modo con el SQL puesto. | ver [CHANGELOG](sql_arranque_ea7cl/CHANGELOG.md) |
 | [`rig_dx_spotter/`](rig_dx_spotter/) | Mejoras de la ventana DX CLUSTER: quién anuncia, filtro Europa, banda, comentarios y colores por modo. | ver [CHANGELOG](rig_dx_spotter/CHANGELOG.md) |
 | [`doppler_autostart/`](doppler_autostart/) | Doppler automático: elegir un satélite en SAT, en la pantalla de pases del panel o en DOP lo sintoniza y lo sigue; botón DOP encendido; TRACK sin enganches. | ver [CHANGELOG](doppler_autostart/CHANGELOG.md) |

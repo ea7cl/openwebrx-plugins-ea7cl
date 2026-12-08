@@ -1,13 +1,25 @@
 # scan_recordado — memorias y scan a gusto de cada oyente (EA7CL)
 
 Plugin de receptor para OpenWebRX+ que permite a **cada oyente elegir qué memorias ve y cuáles entran en el SCAN**,
-y lo **recuerda en su navegador** cada vez que abre el SDR o cambia de perfil.
+y lo **recuerda en su navegador** cada vez que abre el SDR o cambia de perfil. Desde la 1.3 lleva también la
+**pausa del SCAN** (antes el plugin aparte `scan_pausa_ea7cl`).
 
-Instalada en el servidor `openwebrx` el 3-nov-2026 la v1.2 (etiqueta `scan_recordado-v1.2`,
-SHA-256 `d5cce0fc3c8987ef0fa077a94e95f2ee2c9e3be39e40c7527c76e48b26d9c7fd`;
-copia previa del plugin: `/home/ea7cl/scan_recordado.js.bak-2026-11-03-1847`).
+Instalada la v1.3 en la Pi y en el Ubuntu el 8-dic-2026 (etiqueta `scan_recordado-v1.3`,
+SHA-256 `ae770dfda1c40500c5076236d9bfa036eaec41659868ccdf34f3def070e498e2`;
+copias previas en `/var/backups/scan_recordado/`).
 
-## Qué hace
+## Pausa del SCAN
+
+- El SCAN de memorias (botón SCAN o clic derecho en SQL) se para en una memoria con señal **solo 5 s**
+  y sigue con la siguiente que tenga señal. El original se quedaba en ella todo el tiempo que hubiera señal.
+- Si no hay otra con señal, se queda en la misma (sin volver a sintonizarla) y vuelve a mirar a los 5 s.
+- Si la señal se va antes, sigue enseguida, como el original.
+- Solo cambia `Scanner.prototype.scan`; el resto del escáner es el de OpenWebRX. El SUB del doble receptor
+  carga el mismo `init.js`, así que también tiene la pausa.
+- El tiempo se cambia en el plugin: `Plugins.scan_recordado.PAUSA = 5000;` (milisegundos). Como el escáner
+  comprueba cada segundo, en la práctica salta cada 5-6 s.
+
+## Memorias (botón MEM)
 
 - **Clic derecho sobre una memoria** del waterfall (`toggle_scannable` de 0xAF): la activa o quita del scan
   (sombra roja arriba cuando está activada). Antes se perdía al recargar; ahora se recuerda.
@@ -54,7 +66,7 @@ copia previa del plugin: `/home/ea7cl/scan_recordado.js.bak-2026-11-03-1847`).
 | `scan_recordado.js` | El plugin. |
 | `servidor/gen_memorias.py` | Genera `memorias.json` con los marcadores de todos los perfiles. Se queda en `/home/ea7cl`, como `gen_profiles.py`. |
 | `servidor/scan-recordado-memorias.path` / `.service` | Vigilante de systemd que ejecuta `gen_memorias.py` cuando cambian los marcadores. |
-| `scripts/scan-recordado-install.sh` | Instala o actualiza: copia de `init.js` (y del plugin si ya existía), copia el plugin, añade la carga a `init.js` si falta, activa el vigilante y genera `memorias.json`. |
+| `scripts/scan-recordado-install.sh` | Instala o actualiza: copia de `init.js` y del plugin en `/var/backups/scan_recordado/FECHA`, copia el plugin, añade la carga a `init.js` si falta, quita `scan_pausa_ea7cl` si estaba, activa el vigilante y genera `memorias.json`. |
 | `scripts/scan-recordado-uninstall.sh` | Desinstala: vigilante, línea de `init.js`, carpeta del plugin y generador, con copia de todo. |
 
 ## Instalar o reinstalar
@@ -77,6 +89,6 @@ ssh -t openwebrx 'sudo bash ~/scan-recordado-uninstall.sh'
 ```
 
 Para y quita el vigilante, quita de `init.js` la línea de scan_recordado y aparta la carpeta del plugin
-y `gen_memorias.py`. No borra nada: lo guarda todo en `/home/ea7cl/desinstalado-scan_recordado-FECHA`
+y `gen_memorias.py`. No borra nada: lo guarda todo en `/var/backups/scan_recordado/desinstalado-FECHA`
 y al terminar dice la orden para volver a ponerlo. Lo que cada oyente eligió queda en su navegador,
 sin efecto.

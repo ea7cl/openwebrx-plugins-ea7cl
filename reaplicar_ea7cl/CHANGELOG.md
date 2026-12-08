@@ -1,5 +1,13 @@
 # Historial de reaplicar_ea7cl
 
+## arreglo_cierre unificado — 08-dic-2026 18:45
+- El arreglo de los oyentes fantasma estaba puesto por dos herramientas: la orden `/usr/local/sbin/arreglo_cierre`
+  y el parche de `connection.py` de reaplicar. Ahora solo lo pone reaplicar; la orden se movió a la papelera en
+  la Pi y el Ubuntu, y la carpeta `arreglo_cierre/` pasa aquí (`pruebas/` y la explicación en el README).
+- En `connection.py` el arreglo estaba una sola vez (una `_cerrarConexion`): no había código repetido.
+- Probado en la Pi: `connection.py` original del paquete → `aplicar` → idéntico al de antes, OpenWebRX en marcha y
+  `prueba_fantasmas.py 8074 80 12` sin fantasmas. Parche de `connection.py` idéntico en la Pi y el Ubuntu.
+
 ## Limpieza — 08-dic-2026 18:31
 - Quitados `cambios-1.2.130/` y `cambios-1.2.132/`: la Pi y el Ubuntu están en la 1.2.133 y 8 de esos parches eran
   idénticos a los de la 1.2.133. Siguen en el historial (etiqueta `reaplicar_ea7cl-v1.5`).

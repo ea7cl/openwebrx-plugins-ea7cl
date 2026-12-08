@@ -102,3 +102,38 @@ sudo bash scripts/reaplicar_ea7cl-uninstall.sh
 Aparta el programa, el aviso de apt y los cambios guardados en `/home/ea7cl/desinstalado-reaplicar_ea7cl-FECHA`.
 No deshace los cambios ya puestos. Para volver a los archivos originales: `sudo apt install --reinstall openwebrx`
 (fm-calidad, am-calidad y el estéreo se vuelven a poner solos).
+
+## Arreglo de cierre: oyentes fantasma (antes carpeta `arreglo_cierre/`)
+
+Desde el 08-12-2026 este arreglo va **solo** dentro del parche de `owrx/connection.py` de reaplicar. La orden
+suelta `arreglo_cierre` y su instalador se quitaron porque lo ponían por segunda vez. Siguen en el historial
+(etiqueta `arreglo_cierre-v1.0`).
+
+**El fallo** (OpenWebRX+ 1.2.132 y 1.2.133, cambio del autor `eb4662a`): a las pocas horas OpenWebRX cree que
+tiene 60 oyentes (su máximo) aunque haya 2 o 3 de verdad, y rechaza a todos («Too many clients»). Pasa así:
+1. Al entrar un oyente, OpenWebRX le prepara el receptor (`getDsp`) con un cerrojo (`dspLock`).
+2. Si el oyente ya se ha ido, falla un envío y OpenWebRX lo cierra entero en el acto.
+3. Ese cierre pide el mismo cerrojo que el hilo ya tiene, así que el hilo se espera a sí mismo para siempre.
+4. Detrás se atascan los demás hilos y esos oyentes nunca se borran.
+
+**El arreglo:** si falla un envío, o la cola del oyente se llena, solo se marca su conexión como cerrada, como en
+la 1.2.130. El cierre completo lo hace el hilo del websocket al terminar, sin cerrojos cogidos. Las líneas llevan
+la marca `arreglo-cierre (EA7CL)` (función `_cerrarConexion`). Si en una versión nueva el parche de
+`connection.py` sale «NO ENCAJA», hay que volver a poner esas líneas a mano.
+
+**Comprobar fantasmas:** comparar `"users"` de `http://127.0.0.1:8073/metrics.json` con
+`ss -tnH state established "( sport = :8073 )" | wc -l`. Si OpenWebRX cuenta más que las conexiones reales,
+hay fantasmas.
+
+### Carpeta `pruebas/` (ninguna hace sonar nada)
+- `prueba_fantasmas.py [puerto] [oyentes] [a_la_vez]`: lanza oyentes falsos que se van de golpe y al final compara
+  la cuenta con las conexiones reales. Les da IPs de pruebas (198.18.x.x) para no disparar la alarma de robots.
+  **No usarla en un receptor que avise de sus oyentes por MQTT.**
+- `prueba_uso.py [puerto] [vueltas]`: un oyente que cambia de perfil y de modo; comprueba cascada y audio.
+- `volcar.py`: vuelca los hilos de OpenWebRX con `gdb` para ver dónde se atasca (resultado en `/tmp/hilos2.txt`):
+  `sudo gdb -p $(systemctl show openwebrx -p MainPID --value) -batch -nx -ex "call (int)PyGILState_Ensure()" -ex 'call (int)PyRun_SimpleString("exec(open(\"/tmp/volcar.py\").read())")' -ex 'call (void)PyGILState_Release($1)'`
+
+**Pruebas:**
+- Pi, 01-12: sin el arreglo, 20 fantasmas en 400 oyentes; con él, 0 fantasmas con 1.000 oyentes y sin fugas de hilos.
+- Pi, 08-12: con el arreglo puesto solo por reaplicar (tras poner el `connection.py` original y lanzar `aplicar`),
+  `prueba_fantasmas.py 8074 80 12` da 0 fantasmas.

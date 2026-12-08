@@ -1,0 +1,27 @@
+/* cabecera_info_ea7cl 0.1 (EA7CL): pestaña fija "▼ Info" bajo la cabecera */
+.openwebrx-rx-details-arrow {
+    display: flex !important;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 12px 3px 10px !important;
+    line-height: 1 !important;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-bottom: none;
+    border-radius: 7px 7px 0 0;
+    color: #ffd24a;
+    font: bold 12px/1 sans-serif;
+    cursor: pointer;
+    user-select: none;
+    z-index: 5;
+}
+.openwebrx-rx-details-arrow:hover {
+    background: rgba(0, 0, 0, 0.8);
+    border-color: #ffd24a;
+}
+.openwebrx-rx-details-arrow svg {
+    height: 9px !important;
+    width: auto;
+}
+.openwebrx-rx-details-arrow::after { content: "Info"; }
+.openwebrx-rx-details-arrow--up::after { content: "Cerrar"; }

@@ -1,0 +1,7 @@
+/* sin_logo_ea7cl 0.1 (EA7CL): quita el logo «OpenWebRX» de arriba a la izquierda.
+   La bandera (foto del receptor), el título y los botones se corren a la izquierda
+   y queda sitio para el texto. Solo actúa con la clase que pone sin_logo_ea7cl.js. */
+body.sin-logo-ea7cl .webrx-top-logo,
+body.sin-logo-ea7cl .sin-logo-ea7cl-enlace {
+    display: none !important;
+}

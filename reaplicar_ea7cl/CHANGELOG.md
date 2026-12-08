@@ -1,5 +1,13 @@
 # Historial de reaplicar_ea7cl
 
+## Limpieza — 08-dic-2026 18:31
+- Quitados `cambios-1.2.130/` y `cambios-1.2.132/`: la Pi y el Ubuntu están en la 1.2.133 y 8 de esos parches eran
+  idénticos a los de la 1.2.133. Siguen en el historial (etiqueta `reaplicar_ea7cl-v1.5`).
+- El instalador usa solo los de la 1.2.133 y ya no deja `/usr/local/share/reaplicar-ea7cl.anterior-*` (había 3
+  en el Ubuntu y 1 en la Pi): lo anterior queda solo en `/var/backups/reaplicar-ea7cl/instalador-FECHA/`.
+- Probado en la Pi en carpetas de prueba, dos instalaciones seguidas: 18 parches, «todo puesto», sin carpetas sobrantes.
+- El programa `reaplicar_ea7cl` instalado no cambia.
+
 ## Cambios guardados 1.2.133 — 08-dic-2026 18:12
 - `policy.html`: el enlace «Reconectar» abre ahora el doble receptor (`…:8443/?dual`). Se cambió a mano en el
   Ubuntu y `estado` daba «NO ENCAJA» porque el parche guardado aún llevaba el enlace antiguo (no era un cambio de

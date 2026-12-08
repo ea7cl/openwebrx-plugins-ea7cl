@@ -14,9 +14,7 @@ No guarda lo que ya gestionan `fm_calidad`, `am_calidad` y `estereo_fm`: tienen 
 | `reaplicar_ea7cl` | El programa | `/usr/local/sbin/reaplicar_ea7cl` |
 | `99owrx-reaplicar-ea7cl` | Aviso de apt: tras cada `apt` ejecuta `reaplicar_ea7cl aplicar` | `/etc/apt/apt.conf.d/` |
 | `cambios-1.2.133/parches/` | Los 18 cambios guardados, hechos sobre OpenWebRX+ 1.2.133 (probados en un 1.2.133 limpio) | `/usr/local/share/reaplicar-ea7cl/parches/` |
-| `cambios-1.2.132/parches/` | Los 17 cambios para OpenWebRX+ 1.2.132 (el de `direwolf.py` ya viene de serie) |
-| `cambios-1.2.130/` | Los mismos cambios para OpenWebRX+ 1.2.130 (18 parches) | `/usr/local/share/reaplicar-ea7cl/parches/` |
-| `cambios-1.2.132/copias/` | Archivos que se copian enteros (el fondo `openwebrx-background-cool-blue.webp`) | `/usr/local/share/reaplicar-ea7cl/copias/` |
+| `cambios-1.2.133/copias/` | Archivos que se copian enteros (el fondo `openwebrx-background-cool-blue.webp`) | `/usr/local/share/reaplicar-ea7cl/copias/` |
 | `apt-hora/*.conf` | Adelantan la actualización automática de Ubuntu a las 04:00 (ver abajo) | `/etc/systemd/system/apt-daily*.timer.d/ea7cl-hora.conf` |
 | `propios/sessionstats.py` | Archivo nuevo de estadísticas de sesiones; lo necesita el cambio de `connection.py` | `/usr/lib/python3/dist-packages/owrx/` |
 
@@ -54,8 +52,11 @@ sudo reaplicar_ea7cl estado                      # todo debe salir «puesto»
 - El instalador copia antes lo que hubiera en `/var/backups/reaplicar-ea7cl/instalador-FECHA/`.
 - `aplicar` copia cada archivo antes de cambiarlo en `/var/backups/reaplicar-ea7cl/<versión>/`.
 - Registro: `/var/log/reaplicar_ea7cl.log`.
-- Hay cambios de la **1.2.133**, la **1.2.132** y la **1.2.130**; el instalador elige los de tu versión. En otra versión, los que no encajen salen como `NO ENCAJA` y hay que
-  revisarlos a mano; los demás se ponen.
+- Solo se guardan los cambios de la **1.2.133**, la versión instalada. Los de la 1.2.130 y la 1.2.132 siguen en el
+  historial de GitHub (etiqueta `reaplicar_ea7cl-v1.5`). En otra versión, los que no encajen salen como `NO ENCAJA`
+  y hay que revisarlos a mano; los demás se ponen.
+- El instalador ya no deja carpetas `reaplicar-ea7cl.anterior-*` junto a la buena: lo anterior queda solo en la
+  copia de `/var/backups/reaplicar-ea7cl/instalador-FECHA/`.
 - Si quitas `meshtastic_narrow`, borra antes sus tres parches (`dsp.py`, `service%__init__.py`, `lora.py`) y
   la parte Meshtastic de `modes.py`, o vuelve a guardar con `reaplicar_ea7cl guardar`.
 

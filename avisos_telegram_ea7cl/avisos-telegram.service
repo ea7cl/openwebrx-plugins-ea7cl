@@ -1,0 +1,18 @@
+[Unit]
+Description=Avisos de OpenWebRX a Telegram (avisos_telegram_ea7cl)
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/avisos-telegram/avisos_telegram.py
+LoadCredential=secreto:/etc/avisos-telegram/secreto.json
+DynamicUser=yes
+Restart=always
+RestartSec=10
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

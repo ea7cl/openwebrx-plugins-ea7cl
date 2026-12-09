@@ -1,0 +1,16 @@
+{
+    "nombre_servidor": "OpenWebRX EA7CL",
+    "destinos": {
+        "reinicio": "los_dos",
+        "chat": "privado",
+        "cada_conexion": "no",
+        "oyentes": "privado",
+        "emergencia_aerea": "grupo",
+        "vigilados": "grupo",
+        "resumen": "privado"
+    },
+    "oyentes_desde": 0,
+    "vigilar": [],
+    "minutos_entre_repetidos": 60,
+    "resumen_diario": "22:00"
+}

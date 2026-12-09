@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+# Configura el bot de Telegram de avisos_telegram_ea7cl. Ejecutar con sudo.
+# La clave del bot se escribe solo aquí; se guarda en /etc/avisos-telegram/secreto.json (solo root).
+import getpass, json, os, subprocess, sys, time, urllib.parse, urllib.request
+
+DIR = "/etc/avisos-telegram"
+
+
+def api(token, metodo, **param):
+    url = "https://api.telegram.org/bot%s/%s" % (token, metodo)
+    datos = urllib.parse.urlencode(param).encode() if param else None
+    with urllib.request.urlopen(url, datos, timeout=30) as r:
+        return json.load(r)
+
+
+if os.geteuid() != 0:
+    sys.exit("Hay que ejecutarlo con sudo:  sudo avisos-telegram-configurar")
+
+print("1) En Telegram, habla con @BotFather, escribe /newbot y sigue los pasos.")
+print("   Al final te da una clave parecida a 123456789:AAH...")
+token = getpass.getpass("2) Pega aquí la clave del bot (no se verá al escribir): ").strip()
+try:
+    yo = api(token, "getMe")["result"]
+except Exception:
+    sys.exit("La clave no vale o no hay salida a Internet. No se ha guardado nada.")
+print("   Bot correcto: @%s" % yo["username"])
+
+print("3) Ahora abre el bot en Telegram, pulsa INICIAR y escríbele «hola»:")
+print("   https://t.me/%s" % yo["username"])
+chat = None
+desde = 0
+for _ in range(150):  # hasta 10 minutos
+    try:
+        r = api(token, "getUpdates", offset=desde, timeout=3)["result"]
+    except Exception:
+        r = []
+    for u in r:
+        desde = u["update_id"] + 1
+        m = u.get("message") or {}
+        if m.get("chat", {}).get("type") == "private":  # tu chat privado, no el grupo
+            chat = m["chat"]
+    if chat:
+        break
+    if _ % 10 == 0:
+        print("   esperando tu «hola» al bot...", flush=True)
+    time.sleep(1)
+if not chat:
+    sys.exit("No ha llegado ningún mensaje al bot. No se ha guardado nada; vuelve a probar.")
+nombre = chat.get("title") or chat.get("first_name") or str(chat["id"])
+print("   Avisos irán a: %s" % nombre)
+api(token, "getUpdates", offset=desde)  # vaciar
+
+secreto = {"token": token, "chat_id": chat["id"]}
+print("5) Grupo o canal público para los avisos que no son privados.")
+print("   Añade antes el bot @%s al grupo (en un canal, como administrador)." % yo["username"])
+grupo = input("   Escribe su nombre con @ (por ejemplo @EA7CLsdr) o pulsa Enter para no usar grupo: ").strip()
+if grupo:
+    if not grupo.startswith("@") and not grupo.lstrip("-").isdigit():
+        grupo = "@" + grupo
+    try:
+        api(token, "sendMessage", chat_id=grupo,
+            text="📡 Este grupo recibirá avisos públicos del servidor (arranques, emergencias aéreas y estaciones vigiladas).")
+        secreto["chat_id_grupo"] = grupo
+        print("   Grupo correcto: %s" % grupo)
+    except Exception:
+        print("   No puedo escribir en %s (¿está el bot dentro y con permiso?). Sigo sin grupo." % grupo)
+
+os.makedirs(DIR, exist_ok=True)
+ruta = os.path.join(DIR, "secreto.json")
+viejo = os.umask(0o077)
+with open(ruta, "w") as f:
+    json.dump(secreto, f)
+os.umask(viejo)
+os.chmod(ruta, 0o600)
+
+api(token, "sendMessage", chat_id=chat["id"],
+    text="✅ Avisos de OpenWebRX conectados. A partir de ahora te escribiré aquí.")
+print("6) Guardado. Te he mandado un mensaje de prueba.")
+subprocess.call(["systemctl", "enable", "--now", "avisos-telegram"])
+subprocess.call(["systemctl", "restart", "avisos-telegram"])
+print("   Servicio avisos-telegram en marcha. Listo.")

@@ -24,7 +24,7 @@ Lee lo que OpenWebRX+ publica por **MQTT** (en el propio servidor, con mosquitto
 | `resumen` | privado | resumen del día a la hora `resumen_diario` |
 
 Cada destino puede ser `privado`, `grupo`, `web`, `los_dos` (privado + grupo), `no`, o una lista como `["grupo", "web"]`.
-El mismo aviso no se repite antes de `minutos_entre_repetidos`; los vigilados, rutas y dueños, antes de `minutos_vigilados`.
+El mismo aviso no se repite antes de `minutos_entre_repetidos`; los vigilados, antes de `minutos_vigilados`; los barcos, antes de `minutos_barcos`, y los vuelos y aviones por dueño, antes de `minutos_vuelos` (si no se ponen, valen como `minutos_vigilados`). Lo ya avisado se recuerda aunque el servicio se reinicie.
 
 ### Rutas y dueños de los aviones
 Los aviones solo emiten su indicativo de vuelo y su código. La ruta y el dueño se preguntan a la base pública gratuita

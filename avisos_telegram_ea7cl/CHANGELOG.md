@@ -1,5 +1,10 @@
 # Cambios de avisos_telegram_ea7cl
 
+## 0.5 — 09-12-2026
+- Recuerda a qué barcos, vuelos y aviones ya avisó aunque el servicio se reinicie (/var/lib/avisos-telegram/recordados.json, `StateDirectory`). Antes, cada reinicio volvía a avisar de lo mismo.
+- Cadencias propias: `minutos_barcos` y `minutos_vuelos` (vuelos por ruta y aviones por dueño).
+- Probado en la Pi: tras reiniciar no repite.
+
 ## 0.4 — 09-12-2026
 - Nuevo destino `web`: el aviso sale en el chat de la web de OpenWebRX (como «Avisos@radio»). Los destinos pueden ser una lista, por ejemplo `["grupo", "web"]`.
 - Vuelos por ruta (`rutas`, por ejemplo `"AGP-MAD"`) y aviones por dueño registrado (`duenos`, por ejemplo `"*INFOCA*"`), consultando api.adsbdb.com: solo se manda el indicativo del vuelo o el código del avión, con memoria de 12 h y como mucho una consulta por segundo. Se puede apagar con `consultar_aviones: false`.

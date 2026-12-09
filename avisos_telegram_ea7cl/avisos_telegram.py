@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-# avisos_telegram_ea7cl 0.4 - EA7CL, 09-12-2026
+# avisos_telegram_ea7cl 0.5 - EA7CL, 09-12-2026
 # Lee lo que OpenWebRX publica por MQTT (mosquitto local) y manda avisos a Telegram
 # y, si se quiere, al chat de la propia web de OpenWebRX.
 # Destinos: "privado" (solo el dueño), "grupo" (Telegram público) y "web" (chat de la web).
 # Las IP nunca van al grupo ni a la web.
 # Ajustes: /etc/avisos-telegram/ajustes.json   Clave del bot: /etc/avisos-telegram/secreto.json
-import fnmatch, json, os, queue, sys, threading, time, urllib.parse, urllib.request
+import fnmatch, json, os, queue, signal, sys, threading, time, urllib.parse, urllib.request
 from datetime import datetime
 import paho.mqtt.client as mqtt
 
-VERSION = "0.4"
+VERSION = "0.5"
 DIR = os.environ.get("AVISOS_DIR", "/etc/avisos-telegram")
 
 # Para cada aviso: "privado", "grupo", "web", "los_dos" (privado+grupo), "no",
@@ -39,7 +39,9 @@ AJUSTES_POR_DEFECTO = {
     "duenos": [],                    # dueño registrado del avión: "*INFOCA*"
     "consultar_aviones": True,       # preguntar ruta y dueño a api.adsbdb.com (sin datos tuyos)
     "minutos_entre_repetidos": 60,   # no repetir el mismo aviso antes de esto
-    "minutos_vigilados": None,       # lo mismo para vigilados, rutas y dueños (None = como el anterior)
+    "minutos_vigilados": None,       # lo mismo para los vigilados (None = como el anterior)
+    "minutos_barcos": None,          # barcos vigilados (None = como minutos_vigilados)
+    "minutos_vuelos": None,          # vuelos por ruta y aviones por dueño (None = como minutos_vigilados)
     "resumen_diario": "22:00",       # hora del resumen del día ("" = no)
 }
 
@@ -195,11 +197,40 @@ class Avisos:
         if ahora - self.ultimos.get(clave, 0) < minutos * 60:
             return True
         self.ultimos[clave] = ahora
+        self.cambiado = True
         if len(self.ultimos) > 50000:
             self.ultimos.clear()
         return False
 
-    def minutos_vig(self):
+    # --- recordar a quién ya se avisó aunque el servicio se reinicie ---
+    def cargar_recordados(self, ruta):
+        self.ruta_recordados = ruta
+        self.cambiado = False
+        datos = leer_json(ruta, {}) if ruta else {}
+        limite = time.time() - 3 * 86400
+        self.ultimos.update({k: v for k, v in (datos or {}).items()
+                             if isinstance(v, (int, float)) and v > limite})
+
+    def guardar_recordados(self):
+        if not getattr(self, "ruta_recordados", None) or not getattr(self, "cambiado", False):
+            return
+        with self.cerrojo:
+            limite = time.time() - 3 * 86400
+            datos = {k: v for k, v in self.ultimos.items() if v > limite}
+            self.cambiado = False
+        try:
+            tmp = self.ruta_recordados + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(datos, f)
+            os.replace(tmp, self.ruta_recordados)
+        except Exception as e:
+            log("No puedo guardar lo recordado: %s" % e)
+
+    def minutos_vig(self, tipo=None):
+        """Cadencia: barcos y vuelos pueden tener la suya; si no, minutos_vigilados."""
+        propio = {"barco": "minutos_barcos", "vuelo": "minutos_vuelos"}.get(tipo)
+        if propio and self.a.get(propio) is not None:
+            return self.a[propio]
         return self.a.get("minutos_vigilados")
 
     def quiere(self, tipo):
@@ -305,7 +336,7 @@ class Avisos:
         if not any(fnmatch.fnmatchcase(p.upper(), pat) for p in posibles for pat in self.rutas):
             return
         with self.cerrojo:
-            if self.repetido("ruta:" + vuelo, self.minutos_vig()):
+            if self.repetido("ruta:" + vuelo, self.minutos_vig("vuelo")):
                 return
             linea = (r.get("airline") or {}).get("name")
             texto = "✈️ Vuelo %s%s: %s → %s" % (
@@ -323,7 +354,7 @@ class Avisos:
         if not dueno or not any(fnmatch.fnmatchcase(dueno, p) for p in self.duenos):
             return
         with self.cerrojo:
-            if self.repetido("dueno:" + icao, self.minutos_vig()):
+            if self.repetido("dueno:" + icao, self.minutos_vig("vuelo")):
                 return
             texto = "🚁 %s de %s" % (r.get("registration") or icao, r.get("registered_owner"))
             if r.get("type"):
@@ -369,7 +400,8 @@ class Avisos:
                     if fnmatch.fnmatchcase(v, patron):
                         # un barco se reconoce por su MMSI aunque cambie el texto
                         clave = d.get("object") if modo == "AIS" and d.get("object") else v
-                        if not self.repetido("vig:%s:%s" % (modo, clave), self.minutos_vig()):
+                        if not self.repetido("vig:%s:%s" % (modo, clave),
+                                                self.minutos_vig("barco" if modo == "AIS" else None)):
                             if modo == "AIS":
                                 texto = "🚢 Barco vigilado: %s%s" % (d.get("comment") or v, frec)
                                 if d.get("country"):
@@ -435,6 +467,14 @@ def main():
     c.on_message = al_mensaje
     c.reconnect_delay_set(2, 60)
     av.mqtt = c
+    # recordar avisos ya dados entre reinicios (systemd da STATE_DIRECTORY)
+    estado = os.environ.get("STATE_DIRECTORY") or os.environ.get("AVISOS_ESTADO")
+    av.cargar_recordados(os.path.join(estado.split(":")[0], "recordados.json") if estado else None)
+
+    def al_parar(*_):
+        av.guardar_recordados()
+        os._exit(0)
+    signal.signal(signal.SIGTERM, al_parar)
     while True:
         try:
             c.connect(ajustes["mqtt_host"], int(ajustes["mqtt_puerto"]))
@@ -452,6 +492,7 @@ def main():
     hecho_hoy = ahora.date() if h and ahora.strftime("%H:%M") >= h else None
     while True:
         time.sleep(20)
+        av.guardar_recordados()
         if h:
             ahora = datetime.now()
             if ahora.strftime("%H:%M") >= h and hecho_hoy != ahora.date():

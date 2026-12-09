@@ -10,6 +10,7 @@
         "rutas": ["grupo", "web"],
         "duenos": ["grupo", "web"],
         "meshtastic": ["web"],
+        "escuchas": "privado",
         "resumen": "privado"
     },
     "oyentes_desde": 0,
@@ -20,5 +21,7 @@
     "minutos_vigilados": 60,
     "minutos_barcos": 120,
     "minutos_vuelos": 1440,
-    "resumen_diario": "22:00"
+    "resumen_diario": "22:00",
+    "bandas_escuchadas": {},
+    "minutos_escuchas": 30
 }

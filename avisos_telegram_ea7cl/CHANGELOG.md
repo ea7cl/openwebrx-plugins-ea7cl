@@ -1,5 +1,9 @@
 # Cambios de avisos_telegram_ea7cl
 
+## 0.6 — 09-12-2026
+- Nuevo aviso `escuchas`: cuando hay oyentes en una banda de `bandas_escuchadas` (por ejemplo `{"2 m": [144000000, 146000000]}`). Lee cada 20 s la lista de oyentes SIN IP de `/metrics.json` (paquete owrx_oyentes de LST) y manda en un solo mensaje las frecuencias, el modo, el país y los minutos. La misma frecuencia no se repite antes de `minutos_escuchas` (30) y como mucho sale un aviso cada `minutos_entre_escuchas` (5).
+- Probado en la Pi con oyentes reales en 70 cm.
+
 ## 0.5 — 09-12-2026
 - Recuerda a qué barcos, vuelos y aviones ya avisó aunque el servicio se reinicie (/var/lib/avisos-telegram/recordados.json, `StateDirectory`). Antes, cada reinicio volvía a avisar de lo mismo.
 - Cadencias propias: `minutos_barcos` y `minutos_vuelos` (vuelos por ruta y aviones por dueño).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# avisos_telegram_ea7cl 0.5 - EA7CL, 09-12-2026
+# avisos_telegram_ea7cl 0.6 - EA7CL, 09-12-2026
 # Lee lo que OpenWebRX publica por MQTT (mosquitto local) y manda avisos a Telegram
 # y, si se quiere, al chat de la propia web de OpenWebRX.
 # Destinos: "privado" (solo el dueño), "grupo" (Telegram público) y "web" (chat de la web).
@@ -9,7 +9,7 @@ import fnmatch, json, os, queue, signal, sys, threading, time, urllib.parse, url
 from datetime import datetime
 import paho.mqtt.client as mqtt
 
-VERSION = "0.5"
+VERSION = "0.6"
 DIR = os.environ.get("AVISOS_DIR", "/etc/avisos-telegram")
 
 # Para cada aviso: "privado", "grupo", "web", "los_dos" (privado+grupo), "no",
@@ -24,6 +24,7 @@ DESTINOS_POR_DEFECTO = {
     "rutas": "grupo",             # vuelos de las rutas de "rutas" (AGP-MAD...)
     "duenos": "grupo",            # aviones cuyo dueño está en "duenos" (INFOCA...)
     "meshtastic": "no",           # mensajes de texto públicos de Meshtastic
+    "escuchas": "privado",        # alguien escucha en una banda de "bandas_escuchadas" (2 m...)
     "resumen": "privado",         # resumen del día
 }
 AJUSTES_POR_DEFECTO = {
@@ -43,6 +44,11 @@ AJUSTES_POR_DEFECTO = {
     "minutos_barcos": None,          # barcos vigilados (None = como minutos_vigilados)
     "minutos_vuelos": None,          # vuelos por ruta y aviones por dueño (None = como minutos_vigilados)
     "resumen_diario": "22:00",       # hora del resumen del día ("" = no)
+    # bandas en las que avisar cuando haya oyentes: {"nombre": [desde_Hz, hasta_Hz]}
+    "bandas_escuchadas": {},
+    "metricas_url": "http://127.0.0.1:8073/metrics.json",  # lista de oyentes SIN IP (owrx_oyentes)
+    "minutos_escuchas": 30,          # no repetir la misma frecuencia antes de esto
+    "minutos_entre_escuchas": 5,     # como mucho un aviso de escuchas cada tanto
 }
 
 # "comment" al final: en AIS lleva "NOMBRE, INDICATIVO, dest. DESTINO" (vigilar *MELILLA*)
@@ -420,6 +426,48 @@ class Avisos:
                             self.aviso("vigilados", texto)
                         return
 
+    # ---------- oyentes en bandas vigiladas (2 m...) ----------
+    def mirar_escuchas(self):
+        bandas = self.a.get("bandas_escuchadas") or {}
+        if not bandas or not self.quiere("escuchas"):
+            return
+        try:
+            with urllib.request.urlopen(self.a["metricas_url"], timeout=10) as r:
+                oyentes = json.load(r).get("openwebrx", {}).get("oyentes", []) or []
+        except Exception as e:
+            log("No puedo leer la lista de oyentes: %s" % type(e).__name__)
+            return
+        ahora = []
+        for o in oyentes:
+            f = o.get("frec")
+            if not isinstance(f, (int, float)):
+                continue
+            for nombre, (desde, hasta) in bandas.items():
+                if desde <= f <= hasta:
+                    ahora.append((nombre, f, o))
+        if not ahora:
+            return
+        with self.cerrojo:
+            nuevas = [x for x in ahora
+                      if "escucha:%d" % round(x[1] / 5000) not in self.ultimos
+                      or time.time() - self.ultimos["escucha:%d" % round(x[1] / 5000)]
+                      >= self.a["minutos_escuchas"] * 60]
+            if not nuevas or self.repetido("escuchas", self.a["minutos_entre_escuchas"]):
+                return
+            for x in ahora:   # todas las que se ven ahora quedan avisadas
+                self.ultimos["escucha:%d" % round(x[1] / 5000)] = time.time()
+            lineas = []
+            for nombre, f, o in sorted(ahora, key=lambda x: x[1]):
+                det = [str(o.get("modo") or "").upper()]
+                if o.get("pais"):
+                    det.append(o["pais"])
+                if isinstance(o.get("segundos"), (int, float)):
+                    det.append("%d min" % (o["segundos"] // 60))
+                lineas.append("%.4f MHz (%s) %s" % (f / 1e6, nombre, " · ".join(d for d in det if d)))
+            n = len(ahora)
+            self.aviso("escuchas", ("🎧 %s escuchando:" + chr(10) + "%s")
+                       % ("1 oyente" if n == 1 else "%d oyentes" % n, chr(10).join(lineas)))
+
     def resumen(self):
         with self.cerrojo:
             r = self.r
@@ -492,6 +540,7 @@ def main():
     hecho_hoy = ahora.date() if h and ahora.strftime("%H:%M") >= h else None
     while True:
         time.sleep(20)
+        av.mirar_escuchas()
         av.guardar_recordados()
         if h:
             ahora = datetime.now()

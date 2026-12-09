@@ -21,6 +21,7 @@ Lee lo que OpenWebRX+ publica por **MQTT** (en el propio servidor, con mosquitto
 | `rutas` | grupo | vuelo de una ruta de `rutas` (códigos IATA u OACI: `"AGP-MAD"`, `"MAD-AGP"`, `"LEMG-*"`) |
 | `duenos` | grupo | avión cuyo dueño registrado está en `duenos` (por ejemplo `"*INFOCA*"`) |
 | `meshtastic` | no | mensajes de texto públicos de Meshtastic, con el nombre del nodo (nunca los mensajes entre dos personas) |
+| `escuchas` | privado | hay oyentes en una banda de `bandas_escuchadas` (por ejemplo 2 m: `{"2 m": [144000000, 146000000]}`), con frecuencia, modo, país y minutos; necesita la lista de oyentes de `/metrics.json` (owrx_oyentes, de LST) |
 | `resumen` | privado | resumen del día a la hora `resumen_diario` |
 
 Cada destino puede ser `privado`, `grupo`, `web`, `los_dos` (privado + grupo), `no`, o una lista como `["grupo", "web"]`.

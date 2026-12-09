@@ -1,25 +1,39 @@
-# avisos_telegram_ea7cl — avisos de OpenWebRX+ a Telegram
+# avisos_telegram_ea7cl — avisos de OpenWebRX+ a Telegram y al chat de la web
 
-Lee lo que OpenWebRX+ publica por **MQTT** (en el propio servidor, con mosquitto) y manda avisos a Telegram.
-Puede usar dos destinos:
+Lee lo que OpenWebRX+ publica por **MQTT** (en el propio servidor, con mosquitto) y manda avisos a tres sitios:
 
-- **privado** (solo el dueño): chat de la web con la IP de quien escribe, oyentes que entran y resumen del día.
-- **grupo** (público, por ejemplo @EA7CLsdr): arranques del servidor, emergencias de aviones y estaciones vigiladas.
-  **Las IP de los oyentes nunca van al grupo**, aunque se configure así.
+- **privado** (solo el dueño, por Telegram): chat de la web con la IP de quien escribe, oyentes y resumen del día.
+- **grupo** (Telegram público, por ejemplo @EA7CLsdr): arranques, emergencias aéreas, barcos, vuelos y aviones vigilados.
+- **web** (el chat de la propia web de OpenWebRX, como «Avisos@radio»): lo mismo que el grupo y, si se quiere, Meshtastic.
+
+**Las IP de los oyentes nunca van al grupo ni a la web**, aunque se configure así.
 
 ## Qué avisa
 
 | Aviso | Destino por defecto | Qué es |
 |---|---|---|
-| `reinicio` | los dos | OpenWebRX ha arrancado (caída, reinicio o actualización) |
+| `reinicio` | privado + grupo | OpenWebRX ha arrancado (caída, reinicio o actualización) |
 | `chat` | privado | cada mensaje del chat de la web |
 | `cada_conexion` | no | cada oyente que entra (en un servidor público son muchos) |
 | `oyentes` | privado | se llega a `oyentes_desde` oyentes a la vez |
 | `emergencia_aerea` | grupo | avión con squawk 7500, 7600 o 7700, o con emergencia declarada |
-| `vigilados` | grupo | aparece algo de la lista `vigilar` (indicativo, vuelo, ICAO, MMSI, o nombre y destino de un barco…; admite `*`: `EA7*`, `*MELILLA*`). No se repite antes de `minutos_vigilados` |
-| `resumen` | privado | resumen del día a la hora `resumen_diario`: conexiones, máximo a la vez, chat, arranques y decodificados por modo |
+| `vigilados` | grupo | aparece algo de la lista `vigilar` (indicativo, vuelo, ICAO, MMSI, o nombre y destino de un barco; admite `*`: `EA7*`, `*MELILLA*`) |
+| `rutas` | grupo | vuelo de una ruta de `rutas` (códigos IATA u OACI: `"AGP-MAD"`, `"MAD-AGP"`, `"LEMG-*"`) |
+| `duenos` | grupo | avión cuyo dueño registrado está en `duenos` (por ejemplo `"*INFOCA*"`) |
+| `meshtastic` | no | mensajes de texto públicos de Meshtastic, con el nombre del nodo (nunca los mensajes entre dos personas) |
+| `resumen` | privado | resumen del día a la hora `resumen_diario` |
 
-Cada destino puede ser `privado`, `grupo`, `los_dos` o `no`. El mismo aviso no se repite antes de `minutos_entre_repetidos`.
+Cada destino puede ser `privado`, `grupo`, `web`, `los_dos` (privado + grupo), `no`, o una lista como `["grupo", "web"]`.
+El mismo aviso no se repite antes de `minutos_entre_repetidos`; los vigilados, rutas y dueños, antes de `minutos_vigilados`.
+
+### Rutas y dueños de los aviones
+Los aviones solo emiten su indicativo de vuelo y su código. La ruta y el dueño se preguntan a la base pública gratuita
+[adsbdb](https://www.adsbdb.com/): solo se envía ese indicativo o código, nada del servidor ni de los oyentes.
+Las respuestas se recuerdan 12 horas y se hace como mucho una consulta por segundo. Para no usarla: `"consultar_aviones": false`.
+
+### Chat de la web
+Los avisos con destino `web` se publican en MQTT en el tema `radio/CLIENT` y OpenWebRX los reenvía a su chat
+(hace falta «Receive chat messages over MQTT» activado en los ajustes MQTT de OpenWebRX).
 
 ## Requisitos
 
@@ -35,7 +49,7 @@ sudo sh instalar.sh
 sudo avisos-telegram-configurar
 ```
 
-`avisos-telegram-configurar` pide la clave del bot sin mostrarla en pantalla, busca tu chat privado (escríbele «hola» al bot), pregunta el grupo (por ejemplo `@EA7CLsdr`, con el bot dentro), manda un mensaje de prueba y arranca el servicio.
+`avisos-telegram-configurar` pide la clave del bot sin mostrarla en pantalla, busca tu chat privado (escríbele antes «hola» al bot), pregunta el grupo (por ejemplo `@EA7CLsdr`, con el bot dentro), manda un mensaje de prueba y arranca el servicio.
 La clave se guarda solo en `/etc/avisos-telegram/secreto.json` (permisos 600, solo root). El servicio la recibe con `LoadCredential` y funciona con un usuario sin privilegios.
 
 ## Cambiar ajustes

@@ -1,34 +1,45 @@
 #!/usr/bin/env python3
-# avisos_telegram_ea7cl 0.3 - EA7CL, 09-12-2026
-# Lee lo que OpenWebRX publica por MQTT (mosquitto local) y manda avisos a Telegram.
-# Dos destinos: "privado" (solo el dueño) y "grupo" (público). Las IP nunca van al grupo.
+# avisos_telegram_ea7cl 0.4 - EA7CL, 09-12-2026
+# Lee lo que OpenWebRX publica por MQTT (mosquitto local) y manda avisos a Telegram
+# y, si se quiere, al chat de la propia web de OpenWebRX.
+# Destinos: "privado" (solo el dueño), "grupo" (Telegram público) y "web" (chat de la web).
+# Las IP nunca van al grupo ni a la web.
 # Ajustes: /etc/avisos-telegram/ajustes.json   Clave del bot: /etc/avisos-telegram/secreto.json
 import fnmatch, json, os, queue, sys, threading, time, urllib.parse, urllib.request
 from datetime import datetime
 import paho.mqtt.client as mqtt
 
-VERSION = "0.3"
+VERSION = "0.4"
 DIR = os.environ.get("AVISOS_DIR", "/etc/avisos-telegram")
 
-# Para cada aviso: "privado", "grupo", "los_dos" o "no"
+# Para cada aviso: "privado", "grupo", "web", "los_dos" (privado+grupo), "no",
+# o una lista, por ejemplo ["grupo", "web"]
 DESTINOS_POR_DEFECTO = {
-    "reinicio": "los_dos",      # el servidor arranca (caída, reinicio, actualización)
-    "chat": "privado",          # mensajes del chat de la web (con IP solo en privado)
-    "cada_conexion": "no",      # cada oyente que entra (con IP solo en privado)
-    "oyentes": "privado",       # se llega a "oyentes_desde" oyentes a la vez
+    "reinicio": "los_dos",        # el servidor arranca (caída, reinicio, actualización)
+    "chat": "privado",            # mensajes del chat de la web (con IP solo en privado)
+    "cada_conexion": "no",        # cada oyente que entra (con IP solo en privado)
+    "oyentes": "privado",         # se llega a "oyentes_desde" oyentes a la vez
     "emergencia_aerea": "grupo",  # squawk 7500/7600/7700 o emergencia declarada
-    "vigilados": "grupo",       # algo de la lista "vigilar"
-    "resumen": "privado",       # resumen del día
+    "vigilados": "grupo",         # algo de la lista "vigilar" (indicativos, barcos...)
+    "rutas": "grupo",             # vuelos de las rutas de "rutas" (AGP-MAD...)
+    "duenos": "grupo",            # aviones cuyo dueño está en "duenos" (INFOCA...)
+    "meshtastic": "no",           # mensajes de texto públicos de Meshtastic
+    "resumen": "privado",         # resumen del día
 }
 AJUSTES_POR_DEFECTO = {
     "mqtt_host": "localhost",
     "mqtt_puerto": 1883,
     "mqtt_tema": "openwebrx",
     "nombre_servidor": "OpenWebRX",
+    "nombre_en_web": "Avisos",       # nombre con que salen los avisos en el chat de la web
+    "tema_web": "radio",             # en la web sale como "Avisos@radio"
     "oyentes_desde": 0,              # 0 = no avisar
     "vigilar": [],                   # indicativos, vuelos, ICAO, barcos... admite * (EA7*)
+    "rutas": [],                     # vuelos por ruta, códigos IATA u OACI: "AGP-MAD", "LEMG-*"
+    "duenos": [],                    # dueño registrado del avión: "*INFOCA*"
+    "consultar_aviones": True,       # preguntar ruta y dueño a api.adsbdb.com (sin datos tuyos)
     "minutos_entre_repetidos": 60,   # no repetir el mismo aviso antes de esto
-    "minutos_vigilados": None,       # lo mismo para los vigilados (None = como el anterior)
+    "minutos_vigilados": None,       # lo mismo para vigilados, rutas y dueños (None = como el anterior)
     "resumen_diario": "22:00",       # hora del resumen del día ("" = no)
 }
 
@@ -36,6 +47,8 @@ AJUSTES_POR_DEFECTO = {
 CAMPOS_VIGILADOS = ("callsign", "source", "object", "item", "aircraft", "flight", "icao",
                     "name", "shipname", "mmsi", "callee", "station", "comment")
 SQUAWKS = {"7500": "secuestro", "7600": "fallo de radio", "7700": "emergencia"}
+MODOS_AVION = ("ADSB", "UAT", "VDL2", "ACARS", "HFDL")
+MESH_A_TODOS = 0xFFFFFFFF
 
 
 def leer_json(ruta, defecto=None):
@@ -53,6 +66,12 @@ def leer_secreto():
 
 def log(*a):
     print(*a, flush=True)
+
+
+def lista_destinos(d):
+    if isinstance(d, list):
+        return d
+    return {"los_dos": ["privado", "grupo"], "no": []}.get(d, [d])
 
 
 class Telegram:
@@ -85,16 +104,84 @@ class Telegram:
             time.sleep(3)  # Telegram no quiere más de ~20 mensajes por minuto
 
 
+class Consultas:
+    """Ruta de un vuelo y dueño de un avión, preguntados a api.adsbdb.com (gratis y público).
+    Solo se envía el indicativo del vuelo o el código del avión. Con memoria de 12 horas
+    y como mucho una pregunta por segundo."""
+    URL = os.environ.get("AVISOS_ADSBDB_URL", "https://api.adsbdb.com/v0")
+
+    def __init__(self):
+        self.memoria = {}
+        self.pendientes = {}
+        self.cerrojo = threading.Lock()
+        self.cola = queue.Queue(maxsize=500)
+        threading.Thread(target=self._bucle, daemon=True).start()
+
+    def pedir(self, tipo, clave, cb):
+        """Llama a cb(resultado) ahora si ya se sabe, o cuando llegue la respuesta."""
+        k = (tipo, clave)
+        with self.cerrojo:
+            m = self.memoria.get(k)
+            if m and time.time() - m[0] < 12 * 3600:
+                hecho = m[1]
+            else:
+                hecho = None
+                if k in self.pendientes:
+                    self.pendientes[k].append(cb)
+                    return
+                try:
+                    self.cola.put_nowait(k)
+                except queue.Full:
+                    return
+                self.pendientes[k] = [cb]
+                return
+        cb(hecho)
+
+    def _bucle(self):
+        while True:
+            tipo, clave = self.cola.get()
+            res = {}
+            try:
+                url = "%s/%s/%s" % (self.URL, "callsign" if tipo == "ruta" else "aircraft",
+                                    urllib.parse.quote(clave))
+                pet = urllib.request.Request(url, headers={"User-Agent": "avisos-telegram/" + VERSION})
+                with urllib.request.urlopen(pet, timeout=15) as r:
+                    j = json.load(r).get("response") or {}
+                res = (j.get("flightroute") if tipo == "ruta" else j.get("aircraft")) or {}
+            except urllib.error.HTTPError as e:
+                if e.code == 429:   # demasiadas preguntas: esperar
+                    time.sleep(60)
+                # 404 = no lo conocen: se recuerda como vacío
+            except Exception as e:
+                log("Consulta de %s %s fallida: %s" % (tipo, clave, type(e).__name__))
+            with self.cerrojo:
+                self.memoria[(tipo, clave)] = (time.time(), res)
+                cbs = self.pendientes.pop((tipo, clave), [])
+                if len(self.memoria) > 20000:
+                    self.memoria.clear()
+            for cb in cbs:
+                try:
+                    cb(res)
+                except Exception as e:
+                    log("Fallo al tratar la consulta: %s" % e)
+            time.sleep(1.1)
+
+
 class Avisos:
-    def __init__(self, ajustes, destinos, tg, privado, grupo):
+    def __init__(self, ajustes, destinos, tg, privado, grupo, consultas=None):
         self.a = ajustes
         self.dest = destinos
         self.tg = tg
         self.privado = privado
         self.grupo = grupo
+        self.consultas = consultas
+        self.mqtt = None
         self.ultimos = {}
-        self.cerrojo = threading.Lock()
+        self.cerrojo = threading.RLock()
         self.vigilar = [v.strip().upper() for v in ajustes["vigilar"] if v.strip()]
+        self.rutas = [v.strip().upper() for v in ajustes["rutas"] if v.strip()]
+        self.duenos = [v.strip().upper() for v in ajustes["duenos"] if v.strip()]
+        self.nodos = {}
         self.reiniciar_resumen()
 
     def reiniciar_resumen(self):
@@ -108,20 +195,36 @@ class Avisos:
         if ahora - self.ultimos.get(clave, 0) < minutos * 60:
             return True
         self.ultimos[clave] = ahora
+        if len(self.ultimos) > 50000:
+            self.ultimos.clear()
         return False
 
-    def quiere(self, tipo):
-        return self.dest.get(tipo, "no") != "no"
+    def minutos_vig(self):
+        return self.a.get("minutos_vigilados")
 
-    def aviso(self, tipo, texto_grupo, texto_privado=None):
-        """texto_privado: versión con datos privados (IP); al grupo va siempre texto_grupo."""
-        d = self.dest.get(tipo, "no")
+    def quiere(self, tipo):
+        return bool(lista_destinos(self.dest.get(tipo, "no")))
+
+    def aviso(self, tipo, texto_publico, texto_privado=None):
+        """texto_privado: versión con datos privados (IP); al grupo y a la web va texto_publico."""
         cab = "%s · %s\n" % (self.a["nombre_servidor"], datetime.now().strftime("%d-%m %H:%M"))
-        if d in ("privado", "los_dos") and self.privado:
-            self.tg.enviar(self.privado, cab + (texto_privado or texto_grupo))
-        if d in ("grupo", "los_dos") and self.grupo:
-            if texto_grupo:
-                self.tg.enviar(self.grupo, cab + texto_grupo)
+        for d in lista_destinos(self.dest.get(tipo, "no")):
+            if d == "privado" and self.privado:
+                self.tg.enviar(self.privado, cab + (texto_privado or texto_publico))
+            elif d == "grupo" and self.grupo and texto_publico:
+                self.tg.enviar(self.grupo, cab + texto_publico)
+            elif d == "web" and texto_publico:
+                self.a_la_web(texto_publico)
+
+    def a_la_web(self, texto):
+        """Lo escribe en el chat de la web: OpenWebRX reenvía los mensajes de chat de MQTT."""
+        if not self.mqtt:
+            return
+        # el chat de la web no muestra saltos de línea ni enlaces largos bien
+        lineas = [l for l in texto.split("\n") if not l.startswith("http")]
+        self.mqtt.publish("%s/CLIENT" % self.a["tema_web"], json.dumps({
+            "mode": "CLIENT", "state": "ChatMessage",
+            "name": self.a["nombre_en_web"], "message": " · ".join(lineas)}))
 
     def mensaje(self, modo, d):
         with self.cerrojo:
@@ -156,8 +259,85 @@ class Avisos:
             self.aviso("chat", "💬 Chat — %s:\n%s" % (nombre, texto),
                        "💬 Chat — %s (%s):\n%s" % (nombre, ip, texto))
 
+    # ---------- Meshtastic ----------
+    def meshtastic(self, d):
+        src = d.get("src")
+        datos = d.get("data") if isinstance(d.get("data"), dict) else {}
+        if d.get("type") == "NODEINFO_APP" and src is not None:
+            nombre = datos.get("long_name") or datos.get("short_name")
+            if nombre:
+                self.nodos[src] = nombre
+            return
+        if d.get("type") != "TEXT_MESSAGE_APP" or not d.get("message"):
+            return
+        if d.get("dst") != MESH_A_TODOS:   # mensajes entre dos personas: nunca
+            return
+        texto = str(d["message"]).strip()
+        # el mismo mensaje llega varias veces por los repetidores
+        if self.repetido("mesh:%s:%s" % (src, texto), 30):
+            return
+        quien = self.nodos.get(src) or ("!%08x" % src if isinstance(src, int) else "?")
+        self.aviso("meshtastic", "📻 Meshtastic · %s: %s" % (quien, texto))
+
+    # ---------- aviones: ruta y dueño ----------
+    def avion(self, modo, d):
+        if not self.consultas or not self.a.get("consultar_aviones", True):
+            return
+        vuelo = str(d.get("flight") or "").strip().upper().replace(" ", "")
+        icao = str(d.get("icao") or "").strip().upper()
+        if self.rutas and vuelo and self.quiere("rutas") and \
+                ("ruta:" + vuelo) not in self.ultimos:
+            self.consultas.pedir("ruta", vuelo, lambda r, d=dict(d): self._con_ruta(modo, vuelo, d, r))
+        if self.duenos and icao and self.quiere("duenos") and ("dueno:" + icao) not in self.ultimos:
+            self.consultas.pedir("dueno", icao, lambda r, d=dict(d): self._con_dueno(modo, icao, d, r))
+
+    def _enlace(self, d):
+        if d.get("icao"):
+            return "\nhttps://globe.adsbexchange.com/?icao=%s" % str(d["icao"]).lower()
+        return ""
+
+    def _con_ruta(self, modo, vuelo, d, r):
+        if not r:
+            return
+        o, s = r.get("origin") or {}, r.get("destination") or {}
+        posibles = {"%s-%s" % (o.get("iata_code", ""), s.get("iata_code", "")),
+                    "%s-%s" % (o.get("icao_code", ""), s.get("icao_code", ""))}
+        if not any(fnmatch.fnmatchcase(p.upper(), pat) for p in posibles for pat in self.rutas):
+            return
+        with self.cerrojo:
+            if self.repetido("ruta:" + vuelo, self.minutos_vig()):
+                return
+            linea = (r.get("airline") or {}).get("name")
+            texto = "✈️ Vuelo %s%s: %s → %s" % (
+                vuelo, " (%s)" % linea if linea else "",
+                o.get("municipality") or o.get("iata_code") or "?",
+                s.get("municipality") or s.get("iata_code") or "?")
+            if d.get("aircraft"):
+                texto += " · %s" % d["aircraft"]
+            if isinstance(d.get("altitude"), (int, float)):
+                texto += " · %d m" % round(d["altitude"] * 0.3048)
+            self.aviso("rutas", texto + self._enlace(d))
+
+    def _con_dueno(self, modo, icao, d, r):
+        dueno = str((r or {}).get("registered_owner") or "").upper()
+        if not dueno or not any(fnmatch.fnmatchcase(dueno, p) for p in self.duenos):
+            return
+        with self.cerrojo:
+            if self.repetido("dueno:" + icao, self.minutos_vig()):
+                return
+            texto = "🚁 %s de %s" % (r.get("registration") or icao, r.get("registered_owner"))
+            if r.get("type"):
+                texto += " (%s)" % r["type"]
+            if d.get("flight"):
+                texto += " · vuelo %s" % str(d["flight"]).strip()
+            self.aviso("duenos", texto + self._enlace(d))
+
+    # ---------- todo lo decodificado ----------
     def decodificado(self, modo, d):
         self.r["modos"][modo] = self.r["modos"].get(modo, 0) + 1
+        if modo == "Meshtastic":
+            self.meshtastic(d)
+            return
         frec = ""
         if isinstance(d.get("freq"), (int, float)):
             frec = " en %.3f MHz" % (d["freq"] / 1e6)
@@ -174,6 +354,8 @@ class Avisos:
                 self.aviso("emergencia_aerea", "🚨 %s: avión %s, squawk %s (%s)%s"
                            % (modo, quien, sq or "-", motivo, pos))
             return  # ya avisado como emergencia: no repetir como vigilado
+        if modo in MODOS_AVION:
+            self.avion(modo, d)
         # lista de vigilancia
         if self.vigilar and self.quiere("vigilados"):
             for campo in CAMPOS_VIGILADOS:
@@ -187,7 +369,7 @@ class Avisos:
                     if fnmatch.fnmatchcase(v, patron):
                         # un barco se reconoce por su MMSI aunque cambie el texto
                         clave = d.get("object") if modo == "AIS" and d.get("object") else v
-                        if not self.repetido("vig:%s:%s" % (modo, clave), self.a.get("minutos_vigilados")):
+                        if not self.repetido("vig:%s:%s" % (modo, clave), self.minutos_vig()):
                             if modo == "AIS":
                                 texto = "🚢 Barco vigilado: %s%s" % (d.get("comment") or v, frec)
                                 if d.get("country"):
@@ -231,7 +413,8 @@ def main():
         sys.exit(1)
 
     tg = Telegram(secreto["token"])
-    av = Avisos(ajustes, destinos, tg, secreto.get("chat_id"), secreto.get("chat_id_grupo"))
+    consultas = Consultas() if ajustes.get("consultar_aviones", True) else None
+    av = Avisos(ajustes, destinos, tg, secreto.get("chat_id"), secreto.get("chat_id_grupo"), consultas)
     tema = ajustes["mqtt_tema"].rstrip("/")
 
     def al_conectar(c, u, f, rc):
@@ -251,6 +434,7 @@ def main():
     c.on_connect = al_conectar
     c.on_message = al_mensaje
     c.reconnect_delay_set(2, 60)
+    av.mqtt = c
     while True:
         try:
             c.connect(ajustes["mqtt_host"], int(ajustes["mqtt_puerto"]))

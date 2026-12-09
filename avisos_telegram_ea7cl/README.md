@@ -16,7 +16,7 @@ Puede usar dos destinos:
 | `cada_conexion` | no | cada oyente que entra (en un servidor público son muchos) |
 | `oyentes` | privado | se llega a `oyentes_desde` oyentes a la vez |
 | `emergencia_aerea` | grupo | avión con squawk 7500, 7600 o 7700, o con emergencia declarada |
-| `vigilados` | grupo | aparece algo de la lista `vigilar` (indicativo, vuelo, ICAO, MMSI…; admite `*`, por ejemplo `EA7*`) |
+| `vigilados` | grupo | aparece algo de la lista `vigilar` (indicativo, vuelo, ICAO, MMSI, o nombre y destino de un barco…; admite `*`: `EA7*`, `*MELILLA*`). No se repite antes de `minutos_vigilados` |
 | `resumen` | privado | resumen del día a la hora `resumen_diario`: conexiones, máximo a la vez, chat, arranques y decodificados por modo |
 
 Cada destino puede ser `privado`, `grupo`, `los_dos` o `no`. El mismo aviso no se repite antes de `minutos_entre_repetidos`.

@@ -12,5 +12,6 @@
     "oyentes_desde": 0,
     "vigilar": [],
     "minutos_entre_repetidos": 60,
+    "minutos_vigilados": 60,
     "resumen_diario": "22:00"
 }

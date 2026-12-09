@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# avisos_telegram_ea7cl 0.2 - EA7CL, 09-12-2026
+# avisos_telegram_ea7cl 0.3 - EA7CL, 09-12-2026
 # Lee lo que OpenWebRX publica por MQTT (mosquitto local) y manda avisos a Telegram.
 # Dos destinos: "privado" (solo el dueño) y "grupo" (público). Las IP nunca van al grupo.
 # Ajustes: /etc/avisos-telegram/ajustes.json   Clave del bot: /etc/avisos-telegram/secreto.json
@@ -7,7 +7,7 @@ import fnmatch, json, os, queue, sys, threading, time, urllib.parse, urllib.requ
 from datetime import datetime
 import paho.mqtt.client as mqtt
 
-VERSION = "0.2"
+VERSION = "0.3"
 DIR = os.environ.get("AVISOS_DIR", "/etc/avisos-telegram")
 
 # Para cada aviso: "privado", "grupo", "los_dos" o "no"
@@ -28,11 +28,13 @@ AJUSTES_POR_DEFECTO = {
     "oyentes_desde": 0,              # 0 = no avisar
     "vigilar": [],                   # indicativos, vuelos, ICAO, barcos... admite * (EA7*)
     "minutos_entre_repetidos": 60,   # no repetir el mismo aviso antes de esto
+    "minutos_vigilados": None,       # lo mismo para los vigilados (None = como el anterior)
     "resumen_diario": "22:00",       # hora del resumen del día ("" = no)
 }
 
+# "comment" al final: en AIS lleva "NOMBRE, INDICATIVO, dest. DESTINO" (vigilar *MELILLA*)
 CAMPOS_VIGILADOS = ("callsign", "source", "object", "item", "aircraft", "flight", "icao",
-                    "name", "shipname", "mmsi", "callee", "station")
+                    "name", "shipname", "mmsi", "callee", "station", "comment")
 SQUAWKS = {"7500": "secuestro", "7600": "fallo de radio", "7700": "emergencia"}
 
 
@@ -99,9 +101,11 @@ class Avisos:
         self.r = {"conexiones": 0, "ips": set(), "max_oyentes": 0, "chat": 0,
                   "reinicios": 0, "modos": {}}
 
-    def repetido(self, clave):
+    def repetido(self, clave, minutos=None):
         ahora = time.time()
-        if ahora - self.ultimos.get(clave, 0) < self.a["minutos_entre_repetidos"] * 60:
+        if minutos is None:
+            minutos = self.a["minutos_entre_repetidos"]
+        if ahora - self.ultimos.get(clave, 0) < minutos * 60:
             return True
         self.ultimos[clave] = ahora
         return False
@@ -181,15 +185,25 @@ class Avisos:
                     continue
                 for patron in self.vigilar:
                     if fnmatch.fnmatchcase(v, patron):
-                        if not self.repetido("vig:%s:%s" % (modo, v)):
-                            extra = ""
-                            if d.get("locator"):
-                                extra += " desde %s" % d["locator"]
-                            if d.get("msg"):
-                                extra += "\n%s" % d["msg"]
-                            elif d.get("comment"):
-                                extra += "\n%s" % d["comment"]
-                            self.aviso("vigilados", "🔔 %s: %s%s%s" % (modo, v, frec, extra))
+                        # un barco se reconoce por su MMSI aunque cambie el texto
+                        clave = d.get("object") if modo == "AIS" and d.get("object") else v
+                        if not self.repetido("vig:%s:%s" % (modo, clave), self.a.get("minutos_vigilados")):
+                            if modo == "AIS":
+                                texto = "🚢 Barco vigilado: %s%s" % (d.get("comment") or v, frec)
+                                if d.get("country"):
+                                    texto += "\nBandera: %s" % d["country"]
+                                if d.get("object"):
+                                    texto += "\nhttps://www.marinetraffic.com/es/ais/details/ships/mmsi:%s" % d["object"]
+                            else:
+                                extra = ""
+                                if d.get("locator"):
+                                    extra += " desde %s" % d["locator"]
+                                if d.get("msg"):
+                                    extra += "\n%s" % d["msg"]
+                                elif d.get("comment") and campo != "comment":
+                                    extra += "\n%s" % d["comment"]
+                                texto = "🔔 %s: %s%s%s" % (modo, v, frec, extra)
+                            self.aviso("vigilados", texto)
                         return
 
     def resumen(self):

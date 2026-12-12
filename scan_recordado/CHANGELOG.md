@@ -1,5 +1,14 @@
 # Historial de scan_recordado
 
+## v1.5 — 12-dic-2026
+- Doble receptor (DUAL): **MEM** enseña y sintoniza las memorias del receptor marcado, MAIN o SUB. Antes salían
+  siempre las del MAIN. El título de la ventana dice de cuál son, y la lista cambia sola al marcar el otro, al
+  cambiar él de perfil y al entrar o salir de DUAL.
+- El buscador, Ver, Scan y Restaurar van también al receptor marcado. Una memoria cuyo perfil es del SDR que usa el
+  otro receptor no se abre (le cambiaría la banda) y la ventana lo avisa.
+- Las marcas Ver y Scan siguen siendo comunes: si los dos están en el mismo perfil, cambian en los dos.
+- Probado en la Pi con dos bandas distintas (2 m y FM). Instalado en la Pi y en el Ubuntu el 12-12-2026.
+
 ## v1.4 — 8-dic-2026
 - El botón **MEM** explica qué hace al pasar el ratón: «Memorias: elige cuáles ves y cuáles entran en el SCAN (se
   recuerda en este navegador)». El texto está en `Plugins.scan_recordado.AYUDA`; idioma_ea7cl 0.3 lo pasa al inglés.

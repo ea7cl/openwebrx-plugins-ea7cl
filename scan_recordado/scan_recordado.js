@@ -26,10 +26,14 @@
  * antes, sigue enseguida, igual que el original. Solo cambia
  * Scanner.prototype.scan (lib/Scanner.js); el SUB del doble receptor carga
  * este mismo plugin y tiene la misma pausa.
+ *
+ * 1.5, doble receptor (DUAL): la ventana MEM es una sola (está en el MAIN),
+ * pero enseña y sintoniza las memorias del receptor marcado, MAIN o SUB, y lo
+ * dice en su título. Cambia sola al marcar el otro o al cambiar él de perfil.
  */
 
 Plugins.scan_recordado.no_css = true;
-Plugins.scan_recordado._version = 1.4;
+Plugins.scan_recordado._version = 1.5;
 // ayuda del botón MEM al pasar el ratón (idioma_ea7cl la pasa al inglés)
 Plugins.scan_recordado.AYUDA = 'Memorias: elige cuáles ves y cuáles entran en el SCAN (se recuerda en este navegador)';
 
@@ -150,11 +154,71 @@ Plugins.scan_recordado._aplicar = function (lista, source) {
     (lista || []).forEach(function (b) {
         var m = marcas[me._id(source, b)];
         if (typeof m === 'boolean') b.scannable = m;
+        else if (typeof b._scanOriginal === 'boolean') b.scannable = b._scanOriginal;
     });
 };
 
 Plugins.scan_recordado._oculta = function (source, b, ocultas) {
     return !!(ocultas || this._leer(this._claveOcultas))[this._id(source, b)];
+};
+
+// --- doble receptor ---
+// la ventana del otro receptor en DUAL (MAIN -> SUB, SUB -> MAIN), o null
+Plugins.scan_recordado._otraPagina = function () {
+    try {
+        var marco = window.frameElement;
+        if (marco && marco.id === 'drx-sub') return window.parent;
+        if (!document.documentElement.classList.contains('drx-dual')) return null;
+        var sub = document.getElementById('drx-sub');
+        return (sub && sub.contentWindow) || null;
+    } catch (e) { return null; }
+};
+
+// este mismo plugin en el otro receptor, si ya está cargado
+Plugins.scan_recordado._otro = function () {
+    try {
+        var w = this._otraPagina();
+        var p = w && w.Plugins && w.Plugins.scan_recordado;
+        return p && typeof p._filas === 'function' ? p : null;
+    } catch (e) { return null; }
+};
+
+// receptor marcado: '' sin DUAL, 'MAIN' o 'SUB'
+Plugins.scan_recordado._receptor = function () {
+    if (!document.documentElement.classList.contains('drx-dual')) return '';
+    var dr = Plugins.doble_receptor;
+    return dr && dr.activo === 'sub' ? 'SUB' : 'MAIN';
+};
+
+// el plugin del receptor marcado (null: el SUB aún está cargando)
+Plugins.scan_recordado._destino = function () {
+    return this._receptor() === 'SUB' ? this._otro() : this;
+};
+
+// lo que sigue se ejecuta en la página del receptor marcado
+Plugins.scan_recordado._sintonizar = function (b) {
+    if (window.UI && UI.tuneBookmark) UI.tuneBookmark(b);
+};
+// memoria de otro perfil. Devuelve false si ese perfil es del SDR que está
+// usando el otro receptor (el doble receptor lo tiene apagado en la lista)
+Plugins.scan_recordado._saltar = function (b) {
+    var pj = Plugins.profile_jump;
+    if (!pj) return true;
+    var p = pj.find(Number(b.frequency));
+    var sel = document.getElementById('openwebrx-sdr-profiles-listbox');
+    var opcion = p && sel && Array.prototype.find.call(sel.options, function (o) { return o.value === p.key; });
+    if (opcion && opcion.disabled) return false;
+    if (!pj.jump(Number(b.frequency), b.modulation)) this._sintonizar(b);
+    return true;
+};
+
+// las marcas son comunes: si el otro receptor tiene esa misma memoria, se
+// vuelve a dibujar también allí
+Plugins.scan_recordado._redibujarLosDos = function (source, ids) {
+    this._redibujar(source);
+    var otro = this._otro();
+    var t = otro && otro._todas[source];
+    if (t && t.lista.some(function (b) { return ids.indexOf(otro._id(source, b)) >= 0; })) otro._redibujar(source);
 };
 
 // vuelve a dibujar las memorias de un origen con las marcas actuales
@@ -204,6 +268,9 @@ Plugins.scan_recordado._css =
     '.ea7-mem tr.otra td.n,.ea7-mem tr.otra td.p{cursor:pointer}' +
     '.ea7-mem tr.otra:hover td{background:#26303a}' +
     '.ea7-mem tr.sinperfil td{opacity:.4;cursor:default}' +
+    '.ea7-mem__rec{margin:0 auto 0 8px;padding:0 7px;border-radius:4px;background:#38d17a;color:#10161b;font-size:12px}' +
+    '.ea7-mem__rec[data-rec="SUB"]{background:#ffb02e}' +
+    '.ea7-mem__rec:empty{display:none}' +
     '.ea7-mem__mas{padding:4px;color:#b9c3cb;font-size:12px;text-align:center}' +
     '.ea7-mem input[type=checkbox]{width:16px;height:16px;cursor:pointer}' +
     '.ea7-mem__pie{padding:4px 8px;background:#1b242c;color:#b9c3cb;font-size:12px}';
@@ -237,39 +304,50 @@ Plugins.scan_recordado._crearVentana = function () {
     var $w = $('#plugin-window-mem');
     $w.on('input', '.ea7-mem__buscar', function () { me._pintar(); });
 
+    // al marcar el otro receptor, o al entrar o salir de DUAL, la lista cambia
+    me._titulo = $w.find('.openwebrx-plugin-header > span').first();
+    me._rec = $('<b class="ea7-mem__rec" translate="no"></b>').insertAfter(me._titulo);
+    new MutationObserver(function () {
+        if (me._receptor() !== me._pintadoRec) me._pintar();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
     // casillas Ver y Scan
     $w.on('change', 'input[type=checkbox]', function () {
         var $tr = $(this).closest('tr');
         var source = $tr.data('source');
-        var b = me._todas[source].lista[$tr.data('i')];
-        if ($(this).data('col') === 'ver') me._ver(source, b, this.checked);
-        else me._marcar(source, b, this.checked);
-        me._redibujar(source);
+        var d = me._pintado;
+        var b = d && d._todas[source] && d._todas[source].lista[$tr.data('i')];
+        if (!b) return;
+        if ($(this).data('col') === 'ver') d._ver(source, b, this.checked);
+        else d._marcar(source, b, this.checked);
+        d._redibujarLosDos(source, [d._id(source, b)]);
     });
 
     // memoria de otro perfil: cambiar a ese perfil y sintonizarla
     $w.on('click', 'tr.otra', function () {
         var b = me._otras[$(this).data('i')];
-        if (!b || !Plugins.profile_jump || $(this).hasClass('sinperfil')) return;
-        if (!Plugins.profile_jump.jump(Number(b.frequency), b.modulation) && window.UI && UI.tuneBookmark) {
-            UI.tuneBookmark(b);
+        if (!b || !me._pintado || $(this).hasClass('sinperfil')) return;
+        if (!me._pintado._saltar(b)) {
+            me._pie('No se puede: ese perfil es del SDR que usa el otro receptor (le cambiaría la banda).');
         }
     });
 
     // pulsar el nombre sintoniza la memoria
     $w.on('click', 'tr[data-source] td.n', function () {
         var $tr = $(this).closest('tr');
-        var b = me._todas[$tr.data('source')].lista[$tr.data('i')];
-        if (window.UI && UI.tuneBookmark) UI.tuneBookmark(b);
+        var d = me._pintado, t = d && d._todas[$tr.data('source')];
+        if (t && t.lista[$tr.data('i')]) d._sintonizar(t.lista[$tr.data('i')]);
     });
 
     // botones de la barra: actúan sobre las memorias que se ven en la lista
     $w.on('click', '.ea7-mem__barra button', function () {
         var accion = $(this).data('accion');
+        var d = me._pintado;
+        if (!d) return;
         var marcas = me._leer();
         var ocultas = me._leer(me._claveOcultas);
         var tocados = {};
-        me._filas().forEach(function (f) {
+        d._filas(me._texto()).forEach(function (f) {
             var id = me._id(f.source, f.b);
             if (accion === 'ver') delete ocultas[id];
             else if (accion === 'scan' || accion === 'noscan') {
@@ -280,18 +358,17 @@ Plugins.scan_recordado._crearVentana = function () {
                 delete ocultas[id];
                 if (typeof f.b._scanOriginal === 'boolean') f.b.scannable = f.b._scanOriginal;
             }
-            tocados[f.source] = true;
+            (tocados[f.source] = tocados[f.source] || []).push(id);
         });
         me._guardar(marcas);
         me._guardar(ocultas, me._claveOcultas);
-        Object.keys(tocados).forEach(function (s) { me._redibujar(s); });
+        Object.keys(tocados).forEach(function (s) { d._redibujarLosDos(s, tocados[s]); });
     });
 };
 
 // memorias del perfil que encajan con la búsqueda, ordenadas por origen
-Plugins.scan_recordado._filas = function () {
+Plugins.scan_recordado._filas = function (texto) {
     var me = this;
-    var texto = this._texto();
     var filas = [];
     var origenes = Object.keys(this.ORIGENES);
     Object.keys(this._todas).forEach(function (s) { if (origenes.indexOf(s) < 0) origenes.push(s); });
@@ -306,15 +383,44 @@ Plugins.scan_recordado._filas = function () {
     return filas;
 };
 
+// aviso en el pie de la ventana durante unos segundos
+Plugins.scan_recordado._pie = function (texto) {
+    var $p = $('#plugin-window-mem .ea7-mem__pie');
+    if (!this._pieNormal) this._pieNormal = $p.text();
+    var normal = this._pieNormal;
+    $p.text(texto).css('color', '#ffb02e');
+    clearTimeout(this._pieT);
+    this._pieT = setTimeout(function () { $p.text(normal).css('color', ''); }, 6000);
+};
+
 Plugins.scan_recordado._pintar = function () {
+    // el SUB no tiene ventana propia: avisa a la del MAIN
+    try {
+        var marco = window.frameElement;
+        if (marco && marco.id === 'drx-sub') {
+            var main = this._otro();
+            if (main && main._receptor() === 'SUB') main._pintar();
+            return;
+        }
+    } catch (e) {}
     var $lista = $('#plugin-window-mem .ea7-mem__lista');
     if (!$lista.length || !$lista.is(':visible')) return;
     var me = this;
+    var receptor = this._receptor();
+    var d = this._destino();
+    if (receptor !== this._pintadoRec) $lista.scrollTop(0);
+    this._pintado = d;
+    this._pintadoRec = receptor;
+    if (this._rec) this._rec.text(receptor).attr('data-rec', receptor);
+    if (!d) {
+        $lista.html('<p style="padding:8px">El SUB todavía no está listo.</p>');
+        return;
+    }
     var ocultas = this._leer(this._claveOcultas);
     var esc = Utils.htmlEscape;
     var html = '';
     var actual = null;
-    this._filas().forEach(function (f) {
+    d._filas(this._texto()).forEach(function (f) {
         if (f.source !== actual) {
             actual = f.source;
             html += (html ? '</table>' : '') +
@@ -331,25 +437,30 @@ Plugins.scan_recordado._pintar = function () {
             '</tr>';
     });
     if (html) html += '</table>';
-    html += this._pintarOtras();
+    html += this._pintarOtras(d);
     $lista.html(html || '<p style="padding:8px">No hay memorias que encajen.</p>');
 };
 
+// ¿está esa frecuencia en la banda de este receptor? ¿qué perfil la cubre?
+Plugins.scan_recordado._dentro = function (f) {
+    return typeof center_freq !== 'undefined' && typeof bandwidth !== 'undefined' &&
+        Math.abs(f - center_freq) < bandwidth / 2;
+};
+Plugins.scan_recordado._perfilDe = function (f) {
+    var pj = Plugins.profile_jump;
+    return pj && pj.profiles && pj.profiles.length ? pj.find(f) : null;
+};
+
 // al buscar, las memorias de otros perfiles con el perfil que las cubre
-Plugins.scan_recordado._pintarOtras = function () {
+Plugins.scan_recordado._pintarOtras = function (d) {
     var me = this;
     var texto = this._texto();
     this._otras = [];
     if (!texto || !this._globales.length) return '';
-    var dentro = function (f) {
-        return typeof center_freq !== 'undefined' && typeof bandwidth !== 'undefined' &&
-            Math.abs(f - center_freq) < bandwidth / 2;
-    };
-    var pj = Plugins.profile_jump;
     var total = 0;
     this._globales.forEach(function (b) {
         var f = Number(b.frequency);
-        if (dentro(f) || !me._encaja(b.name, texto)) return;
+        if (d._dentro(f) || !me._encaja(b.name, texto)) return;
         total++;
         if (me._otras.length < me.MAX_OTRAS) me._otras.push(b);
     });
@@ -357,7 +468,7 @@ Plugins.scan_recordado._pintarOtras = function () {
     var esc = Utils.htmlEscape;
     var html = '<table><tr><th>Otros perfiles</th><th></th><th></th><th>Perfil</th></tr>';
     this._otras.forEach(function (b, i) {
-        var p = pj && pj.profiles && pj.profiles.length ? pj.find(Number(b.frequency)) : null;
+        var p = d._perfilDe(Number(b.frequency));
         html += '<tr class="otra' + (p ? '' : ' sinperfil') + '" data-i="' + i + '"' +
             (p ? '' : ' title="Ningún perfil del receptor cubre esta frecuencia"') + '>' +
             '<td class="n" title="' + esc(b.name) + '">' + esc(b.name) + '</td>' +

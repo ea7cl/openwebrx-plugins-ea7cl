@@ -23,6 +23,7 @@ copias previas en `/var/backups/scan_recordado/`).
 
 - **Clic derecho sobre una memoria** del waterfall (`toggle_scannable` de 0xAF): la activa o quita del scan
   (sombra roja arriba cuando está activada). Antes se perdía al recargar; ahora se recuerda.
+- En el doble receptor (DUAL), la ventana es del receptor marcado, MAIN o SUB, y lo dice en su título (v1.5).
 - **Botón MEM** en la columna de plugins: abre la ventana «Memorias» con las del perfil actual, agrupadas en
   memorias del receptor, propias (MW) y plan de bandas. Cada una tiene dos casillas:
   - **Ver**: si se quita, la memoria desaparece del waterfall y del scan para ese oyente.

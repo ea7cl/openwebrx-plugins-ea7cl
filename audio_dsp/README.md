@@ -1,10 +1,10 @@
-# audio_dsp (v2.4 + botón IA de EA7CL)
+# audio_dsp (v2.4.2 + botón IA de EA7CL)
 
 Analizador de espectro de audio en tiempo real, ecualizador paramétrico y filtros para OpenWebRX+, con el
 botón **IA** de EA7CL dentro de "Noise Reduction": reducción de ruido con la red neuronal **RNNoise**
 (Jitsi rnnoise-wasm 0.2.1, 112 KB). Se ejecuta en el navegador de cada oyente: no carga el servidor.
 
-Es la versión instalada en el servidor desde el 16-11-2026 (la "v2" de la IA).
+Es la versión instalada en el servidor desde el 12-12-2026 (2.4.2: NR, NB y LMS en estéreo; IA "v2" del 16-11-2026).
 
 ## Archivos
 

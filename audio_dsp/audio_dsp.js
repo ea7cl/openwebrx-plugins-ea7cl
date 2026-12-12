@@ -2,6 +2,8 @@
  * audio_dsp - Audio DSP Plugin for OpenWebRx+
  * Real-time audio spectrum analyzer + parametric EQ + filters
  * Version 2.4 + EA7CL (NR con red neuronal RNNoise, botón IA)
+ * EA7CL 2.4.2: NR, NB y LMS en estéreo (antes solo leían el canal L y lo
+ *   mandaban a los dos lados). En mono, el mismo cálculo y resultado de siempre.
  */
 
 /* IMPORTANT: do NOT define 'no_css' here — the OWRX+ plugin loader
@@ -506,9 +508,34 @@ Plugins.audio_dsp._buildGraph = function () {
   // ── Noise Reduction: AudioWorklet with spectral subtraction ──
   dsp.nrReady = false;
   var nrSrc = String.raw`
-class ADSPNR extends AudioWorkletProcessor {
+// EA7CL 2.4.2: un cálculo por canal. Mientras L y R llegan iguales (mono) solo
+// trabaja uno y se copia al otro lado; al llegar estéreo, el segundo arranca
+// como copia del primero (sin corte) y se quita tras 2 s seguidos de mono.
+class EA7Estereo extends AudioWorkletProcessor {
   constructor(){
     super();
+    var self=this;
+    this.c=[this.crear()]; this.iguales=0;
+    this.port.onmessage=function(e){ self.c.forEach(function(x){x.cfg(e.data);}); };
+  }
+  copiar(o){
+    var n=this.crear();
+    for(var k in o) n[k]=ArrayBuffer.isView(o[k])?o[k].slice():o[k];
+    return n;
+  }
+  process(inputs,outputs){
+    var ent=inputs[0]||[], L=ent[0], R=ent[1], out=outputs[0], i, dif=false;
+    if(L&&R) for(i=0;i<L.length;i++) if(L[i]!==R[i]){dif=true;break;}
+    if(dif){ this.iguales=0; if(!this.c[1]&&out.length>1) this.c[1]=this.copiar(this.c[0]); }
+    else if(this.c[1]){ this.iguales+=out[0].length; if(this.iguales>2*sampleRate) this.c.length=1; }
+    this.c[0].run(L,out[0]);
+    if(out.length>1){ if(this.c[1]) this.c[1].run(R||L,out[1]); else out[1].set(out[0]); }
+    return true;
+  }
+}
+
+class NucleoNR {
+  constructor(){
     var N=512; this.N=N; this.H=N>>1;
     this.win=new Float32Array(N);
     for(var i=0;i<N;i++) this.win[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);
@@ -528,15 +555,15 @@ class ADSPNR extends AudioWorkletProcessor {
     this.br=new Uint16Array(N);
     var bits=Math.log2(N);
     for(var i=0;i<N;i++){var r=0,x=i;for(var b=0;b<bits;b++){r=(r<<1)|(x&1);x>>=1;}this.br[i]=r;}
+  }
+  cfg(d){
     var self=this;
-    this.port.onmessage=function(e){var d=e.data;
       if(d.strength!==undefined)self.strength=d.strength;
       if(d.floor!==undefined)self.floor=d.floor;
       if(d.nrOn!==undefined)self.nrOn=d.nrOn;
       if(d.nbOn!==undefined)self.nbOn=d.nbOn;
       if(d.nbTh!==undefined)self.nbTh=d.nbTh;
       if(d.reset){self.noise.fill(1e-4);self.frames=0;self.prevMag.fill(0);self.prevGam.fill(1);self.gp.fill(1);}
-    };
   }
   fft(re,im,inv){
     var N=this.N,br=this.br,i,j,t;
@@ -626,10 +653,8 @@ class ADSPNR extends AudioWorkletProcessor {
     this.ola.copyWithin(0,H); this.ola.fill(0,N-H);
     this.inBuf.copyWithin(0,H); this.inFill=N-H;
   }
-  process(inputs,outputs){
-    var inp=inputs[0]&&inputs[0][0];
-    var out=outputs[0];
-    var M=out[0].length,i,ch;
+  run(inp,out){
+    var M=out.length,i;
     if(inp){
       for(i=0;i<inp.length;i++){
         var x=inp[i];
@@ -649,16 +674,15 @@ class ADSPNR extends AudioWorkletProcessor {
     for(i=0;i<M;i++){
       var v=0;
       if(this.oW-this.oR>0){v=this.outFifo[this.oR&8191];this.oR++;}
-      for(ch=0;ch<out.length;ch++)out[ch][i]=v;
+      out[i]=v;
     }
-    return true;
   }
 }
+class ADSPNR extends EA7Estereo { crear(){ return new NucleoNR(); } }
 registerProcessor('adsp-nr-processor',ADSPNR);
 
-class ADSPLMS extends AudioWorkletProcessor {
+class NucleoLMS {
   constructor(){
-    super();
     this.taps=64;
     this.delay=8;                 // decorrelation delay (samples)
     this.w=new Float32Array(this.taps);
@@ -669,21 +693,19 @@ class ADSPLMS extends AudioWorkletProcessor {
     this.mode=0;                  // 0 = notch, 1 = peak
     this.leak=0.9999;
     this.pwr=1e-3;
+  }
+  cfg(d){
     var self=this;
-    this.port.onmessage=function(e){var d=e.data;
       if(d.mu!==undefined)self.mu=d.mu;
       if(d.mode!==undefined)self.mode=d.mode;
       if(d.taps!==undefined&&d.taps!==self.taps){
         self.taps=d.taps; self.w=new Float32Array(d.taps); self.hist=new Float32Array(d.taps);
       }
       if(d.reset){self.w.fill(0);self.hist.fill(0);}
-    };
   }
-  process(inputs,outputs){
-    var inp=inputs[0]&&inputs[0][0];
-    var out=outputs[0];
-    var M=out[0].length,i,ch,j;
-    if(!inp){ for(i=0;i<M;i++)for(ch=0;ch<out.length;ch++)out[ch][i]=0; return true; }
+  run(inp,out){
+    var M=out.length,i,j;
+    if(!inp){ out.fill(0); return; }
     var taps=this.taps,w=this.w,hist=this.hist,line=this.line,DL=this.delay;
     for(i=0;i<M;i++){
       var x=inp[i];
@@ -701,11 +723,11 @@ class ADSPLMS extends AudioWorkletProcessor {
       var step=this.mu/(this.pwr*taps+1e-6);
       for(j=0;j<taps;j++)w[j]=this.leak*w[j]+step*e*hist[j];
       var o=(this.mode===1)?y:e;   // peak keeps prediction, notch keeps error
-      for(ch=0;ch<out.length;ch++)out[ch][i]=o;
+      out[i]=o;
     }
-    return true;
   }
 }
+class ADSPLMS extends EA7Estereo { crear(){ return new NucleoLMS(); } }
 registerProcessor('adsp-lms-processor',ADSPLMS);
 `;
   try {
@@ -713,7 +735,7 @@ registerProcessor('adsp-lms-processor',ADSPLMS);
     var nrUrl = URL.createObjectURL(nrBlob);
     ctx.audioWorklet.addModule(nrUrl).then(function () {
       dsp.filters.nr = new AudioWorkletNode(ctx, 'adsp-nr-processor', {
-        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1]
+        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2]
       });
       dsp.nrReady = true;
       dsp._sendNRParams();
@@ -721,7 +743,7 @@ registerProcessor('adsp-lms-processor',ADSPLMS);
       ctx.audioWorklet.addModule(nrUrl).then(function () {
         try {
           dsp.filters.lms = new AudioWorkletNode(ctx, 'adsp-lms-processor', {
-            numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1]
+            numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2]
           });
           dsp.lmsReady = true;
           dsp._sendLMSParams();

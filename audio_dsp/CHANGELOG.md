@@ -1,5 +1,12 @@
 # Historial de audio_dsp
 
+## v2.4.2 (EA7CL) — 12-dic-2026
+- Arreglo: **NR, NB y LMS conservan el estéreo**. Antes solo leían el canal L y lo mandaban a los dos lados:
+  en FM comercial, DAB y DRM el sonido quedaba en mono y se perdía lo que iba solo por R.
+- Ahora hay un cálculo por canal. En mono trabaja uno solo: mismo resultado, muestra a muestra, y mismo gasto.
+- La IA no cambia: en WFM, BCFM, DAB y DRM ya volvía sola al NR normal.
+- Probado en la Pi (KISS FM en estéreo) e instalado en el servidor el 12-12-2026.
+
 ## v2.4 + IA v2 + arreglo de escala (EA7CL) — 22-nov-2026
 - Arreglo de un fallo del plugin: el espectro se pintaba de 0 a 6 kHz, pero las marcas del eje
   (500 … 5k), las rayas HP/LP/N/PK y el clic para poner el notch usaban de 0 a la mitad de la

@@ -1,6 +1,6 @@
 # rig_fil_ea7cl — FIL con anchos fijos e IF SHIFT (EA7CL)
 
-Plugin de receptor para OpenWebRX+, versión **0.5**. Instalado en el servidor `openwebrx` el 23-nov-2026,
+Plugin de receptor para OpenWebRX+, versión **0.6**. Instalado en el servidor `openwebrx` el 13-dic-2026,
 idéntico al de este repositorio (comprobado con SHA-256). Necesita `rig_skin`.
 
 ## Qué hace

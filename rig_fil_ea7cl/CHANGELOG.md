@@ -28,3 +28,11 @@
   Botones −1000 … +1000 Hz y ±50 Hz. En USB/LSB, + = más agudo; también en AM, SAM y NFM; en CW no.
 - Los anchos fijos de FIL conservan el SHIFT puesto.
 - Instalado en el servidor `openwebrx` el 23-nov-2026, idéntico al de este repositorio (SHA-256).
+
+## v0.6 — 13-dic-2026
+- El letrero del modo ya no se parte en dos líneas con nombres largos (MESHTASTIC-NARROW): los de más de
+  10 letras van en letra más pequeña. Con los visores cerrados y la frecuencia del ratón en esa línea no cabía
+  todo, el panel crecía y, con cada reajuste de rig_skin, temblaba 2-3 segundos entre dos anchos (662 y 668 px).
+- Probado con el SUB del doble receptor en 869 MHz Meshtastic: 43 movimientos del panel en 12 reajustes antes,
+  0 en 14 después. Los 71 modos del receptor caben en una línea.
+- Instalado en la Pi de pruebas (22:01) y en el servidor `openwebrx` (22:02) el 13-dic-2026.

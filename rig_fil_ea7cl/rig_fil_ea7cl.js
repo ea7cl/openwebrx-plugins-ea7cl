@@ -1,5 +1,5 @@
 /*
- * rig_fil_ea7cl 0.4 (EA7CL) · los letreros «FIL …» y «TS …» del panel rig se convierten en botones con desplegable.
+ * rig_fil_ea7cl 0.6 (EA7CL) · los letreros «FIL …» y «TS …» del panel rig se convierten en botones con desplegable.
  *
  * Clic en «FIL»: N / M / W, anchos fijos del modo (como la tecla FIL/WIDTH de un transceptor),
  * Ensanchar, Estrechar, Desplazar ← / →, Restaurar de fábrica (este modo)
@@ -11,10 +11,12 @@
  *      en lugar de «TS» (el letrero TS se quita siempre). Al cambiar BAJO se mantiene el ancho.
  * 0.5: «BAJO» pasa a ser «SHIFT» (IF SHIFT como en un transceptor): mueve el filtro entero a un lado
  *      y a otro (+ y −) sin cambiar el ancho; 0 = posición de fábrica. También en AM y NFM.
+ * 0.6: el letrero del modo ya no se parte en dos líneas con nombres largos (MESHTASTIC-NARROW):
+ *      hacía temblar el panel. A partir de 11 letras va en letra más pequeña.
  */
 (function () {
     'use strict';
-    var VERSION = '0.5';
+    var VERSION = '0.6';
     var CLAVE = 'rig_fil_ea7cl';
     if (window.Plugins) { Plugins.rig_fil_ea7cl = Plugins.rig_fil_ea7cl || {}; Plugins.rig_fil_ea7cl._version = VERSION; }
 
@@ -284,12 +286,19 @@
         $info.children('.owrx-rig-info-step').not('.rigfil-bajo').addClass('rigfil-oculto');
     }
 
+    // 0.6: nombres de modo largos en letra más pequeña, para que quepan enteros en una línea
+    function letreroModo() {
+        var $m = $('#openwebrx-panel-receiver #owrx-rig-info > .owrx-rig-info-mode');
+        $m.toggleClass('rigfil-largo', $m.text().length > 10);
+    }
+
     var lastMod = '', lastAire = null;
     function tick() {
         // sin filtro ajustable (DAB, BCFM…) rig_skin deja el letrero vacío: se pone «FIL --» para poder abrirlo
         var $mf = $('#openwebrx-panel-receiver .owrx-rig-info-filter');
         if ($mf.length && !$.trim($mf.text())) $mf.text('FIL --');
         letreroBajo();
+        letreroModo();
         var m = mod();
         var aire = (m === 'am') && esAerea();
         if (aire !== lastAire) { var antes = lastAire; lastAire = aire; if (antes !== null && m === lastMod) setTimeout(aplicar, 150); }
@@ -324,6 +333,7 @@
             }).get());
         });
         letreroBajo();
+        letreroModo();
         // al cargar solo se aplica N, W o el de banda aérea: con M se queda el filtro que OpenWebRX
         // recuerda para el modo (el que se puso a mano o con un ancho fijo)
         setTimeout(function () { if (fil !== 1 || (mod() === 'am' && esAerea())) aplicar(); }, 1500);

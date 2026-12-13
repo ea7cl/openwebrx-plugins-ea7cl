@@ -41,3 +41,13 @@ body.rigfil-on #openwebrx-panel-receiver #owrx-rig-info > .webrx-mouse-freq {
     border: 1px solid #2c3a47; border-radius: 3px;
 }
 body.rigfil-on #openwebrx-panel-receiver #owrx-rig-info > .owrx-rig-info-step.rigfil-oculto { display: none; }
+
+/* 0.6: el letrero del modo, siempre en una línea. Con un nombre largo (MESHTASTIC-NARROW) y la
+   frecuencia del ratón no cabía todo y se partía en dos: el panel crecía, rig_skin lo reajustaba
+   y con cada reajuste temblaba unos segundos entre dos anchos. */
+body.rigfil-on #openwebrx-panel-receiver #owrx-rig-info > .owrx-rig-info-mode {
+    flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body.rigfil-on #openwebrx-panel-receiver #owrx-rig-info > .owrx-rig-info-mode.rigfil-largo { font-size: 8.5pt; line-height: 19px; }
+body.rigfil-on #openwebrx-panel-receiver #owrx-rig-info > .owrx-rig-info-filter,
+body.rigfil-on #openwebrx-panel-receiver #owrx-rig-info > .owrx-rig-info-step { flex-shrink: 0; }

@@ -1,0 +1,46 @@
+COPIA COMPLETA DE OPENWEBRX+ (EA7CL)
+====================================
+Cada domingo se guarda un archivo  openwebrx-instalable-FECHA.run  (unos 1,6 GB)
+en tres sitios. Se guardan los 4 ultimos en cada uno:
+   1. Disco de Ubuntu:   /home/ea7cl/copia owrx
+   2. SSD Samsung:       /mnt/ssd-samsung/copia owrx
+   3. PC con Windows:    D:\copia owrx
+
+Cada archivo lleva TODO: OpenWebRX+, tus receptores, perfiles, marcadores, complementos,
+avisos de Telegram, el https con su certificado y todos los programas y librerias.
+Para instalarlo no hace falta internet.
+
+PARA REINSTALAR EL SERVIDOR, PASO A PASO
+----------------------------------------
+1. Instala Ubuntu 22.04 de 64 bits (tiene que ser la 22.04, "Desktop").
+   Cuando pida usuario, pon:  ea7cl
+   OJO: instala solo en el disco de Ubuntu. No borres el SSD Samsung: ahi esta la copia.
+2. Si el servidor viejo aun funciona, apagalo.
+3. Copia el archivo .run mas nuevo a la carpeta Descargas de Ubuntu
+   (desde el SSD Samsung, que sale en "Archivos", o con un pendrive desde el PC).
+4. Abre el programa "Terminal" y escribe estas dos lineas, con Intro detras de cada una:
+
+     cd ~/Descargas
+     sudo bash openwebrx-instalable-*.run
+
+   Te pide tu contrasena (no se ve al escribirla). Luego escribe SI y pulsa Intro.
+5. Espera sin tocar nada hasta que salga "LISTO". Reinicia el ordenador.
+6. En el router, dale al ordenador la IP 192.168.1.115.
+   Si el router es nuevo, abre tambien los puertos 8073 y 8443 hacia esa IP.
+
+COSAS QUE NO PUEDEN IR EN LA COPIA
+----------------------------------
+ - Ubuntu Pro: hay que volver a activarlo con tu cuenta.
+ - AnyDesk y TeamViewer: se instalan aparte si los quieres.
+ - La BIOS: en otro ordenador, programa el encendido a las 05:11
+   (el servidor se apaga solo a las 04:50).
+ - Solo sirve para Ubuntu 22.04 de 64 bits. No para Raspberry ni otros Linux.
+
+PARA MIRAR SI UNA COPIA ESTA BIEN (no cambia nada)
+     bash openwebrx-instalable-FECHA.run --comprobar
+PARA HACER UNA COPIA AHORA MISMO (en el Ubuntu)
+     sudo copia-owrx
+QUE HA PASADO CADA SEMANA:  registro.txt
+
+IMPORTANTE: estos archivos llevan tus contrasenas y claves.
+No los compartas ni los subas a internet.

@@ -1,0 +1,26 @@
+COPIA DEL SERVIDOR SDR (Ubuntu + OpenWebRX+) EN ESTE PC
+=======================================================
+Cada dia a las 12:00 se guarda aqui un archivo servidor-FECHA.run (unos 86 MB).
+Si el PC esta apagado a esa hora, se hace al encenderlo. Se guardan las 14 ultimas.
+Que ha pasado cada dia: registro.txt
+Desde el 15-12-2026 lleva tambien los avisos de Telegram, los ajustes de actualizaciones y los
+controladores propios, y encuentra sola lo nuevo que se instale.
+Esta copia NECESITA INTERNET para reinstalar. La semanal (D:\copia owrx) no lo necesita: usar esa
+si se puede, y esta si se quiere lo del ultimo dia.
+
+PARA REINSTALAR EL SERVIDOR
+1. Instalar Ubuntu 22.04 (64 bits) en el ordenador, con el usuario  ea7cl
+2. Conectarlo a internet y apagar el servidor viejo, si aun funciona.
+3. Copiar el ultimo servidor-FECHA.run a un pendrive y de ahi a la carpeta Descargas del Ubuntu.
+4. Abrir la Terminal y escribir:
+     cd ~/Descargas
+     sudo bash servidor-FECHA.run
+5. Escribir SI cuando lo pida y esperar (instala mas de 2000 programas). Al acabar, reiniciar.
+6. En el router, darle la misma IP que tenia: 192.168.1.115
+7. Volver a activar Ubuntu Pro (la copia no lo incluye): ver ubuntu_pro en GitHub,
+   o los programas de la carpeta ondasdr/ubuntu-pro del PC (guardar-copia.sh y activar-pro.sh).
+
+SOLO MIRAR SI UNA COPIA ESTA BIEN (no cambia nada):
+     bash servidor-FECHA.run --comprobar
+
+OJO: estos archivos llevan contrasenas y claves del servidor. No compartirlos ni subirlos a internet.

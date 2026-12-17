@@ -29,7 +29,7 @@
  * No modifica rig_skin ni profile_jump: se engancha a sus teclas y funciones.
  */
 Plugins.dw_perfiles_ea7cl = Plugins.dw_perfiles_ea7cl || {};
-Plugins.dw_perfiles_ea7cl._version = 0.5;
+Plugins.dw_perfiles_ea7cl._version = 0.6;
 Plugins.dw_perfiles_ea7cl.no_css = true;
 
 (function (P) {
@@ -291,7 +291,13 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 		var act = leer('rig_vfo_active') === 'B' ? 'B' : 'A';
 		// al cargar la página también se repone (el perfil trae su propio SQL)
 		if (sqlAct === null) { sqlAct = act; sqlPend = { vfo: act, t: ahora }; return; }
-		if (act !== sqlAct) { sqlAct = act; sqlPend = { vfo: act, t: ahora }; sqlRe = null; return; }
+		if (act !== sqlAct) {
+			sqlAct = act; sqlPend = { vfo: act, t: ahora }; sqlRe = null;
+			// mismo perfil (no arranca el receptor de nuevo): se pone ya
+			var g0 = sqlGuardados()[act];
+			if (g0 !== undefined && g0 !== null) sqlPoner(g0);
+			return;
+		}
 		if (sqlPend) {
 			if (ahora - sqlPend.t > 20000) { sqlPend = null; sqlListo = ahora + 1500; return; }
 			if (ahora - sqlPend.t < 1500 || !asentado(act)) return;
@@ -319,6 +325,59 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 			todos[act] = v;
 			try { localStorage.setItem(SQL_CLAVE, JSON.stringify(todos)); } catch (e) {}
 		}
+	}
+
+	// 0.6: al cambiar de perfil OpenWebRX arranca el receptor con el SQL del perfil
+	// (-150) y se oía ruido hasta que se reponía el del VFO. Ahora el SQL guardado
+	// del VFO activo entra en los parámetros con los que arranca: no hay hueco.
+	function engancharArranque() {
+		if (typeof DemodulatorPanel === 'undefined' || !DemodulatorPanel.prototype.collectParams) return false;
+		var orig = DemodulatorPanel.prototype.collectParams;
+		if (orig._dwp) return true;
+		var nuevo = function () {
+			var p = orig.apply(this, arguments);
+			try {
+				var act = leer('rig_vfo_active') === 'B' ? 'B' : 'A';
+				var g = sqlGuardados()[act];
+				if (p && typeof g === 'number' && isFinite(g)) p.squelch_level = g;
+				// con el SQL cerrado, fuera el golpe de ruido del arranque
+				if (p && p.squelch_level > -150) arranque = { t: Date.now(), primero: 0 };
+			} catch (e) {}
+			return p;
+		};
+		nuevo._dwp = true;
+		DemodulatorPanel.prototype.collectParams = nuevo;
+		engancharAudio();
+		return true;
+	}
+
+	// Al arrancar el receptor de un perfil, el silenciador del servidor tarda un
+	// momento en cerrarse y llegan ~0,2 s de ruido aunque el SQL esté bien puesto.
+	// Se calla el audio desde el arranque hasta 0,4 s después del primer trozo que
+	// llega (como mucho 3 s). Solo si el SQL está cerrado (por encima de -150).
+	var arranque = null;
+	function callar() {
+		if (!arranque) return false;
+		var ahora = Date.now();
+		if (ahora - arranque.t > 3000) { arranque = null; return false; }
+		if (!arranque.primero) arranque.primero = ahora;
+		if (ahora - arranque.primero > 400) { arranque = null; return false; }
+		return true;
+	}
+	function engancharAudio() {
+		if (typeof AudioEngine === 'undefined') return;
+		['pushAudio', 'pushHdAudio', 'pushHdStereo'].forEach(function (n) {
+			var o = AudioEngine.prototype[n];
+			if (typeof o !== 'function' || o._dwp) return;
+			var f = function (data) {
+				// sin comprimir se puede tirar el trozo; comprimido (ADPCM) hay que
+				// pasarlo para no descolocar el descompresor
+				if (this.compression !== 'adpcm' && callar()) return;
+				return o.apply(this, arguments);
+			};
+			f._dwp = true;
+			AudioEngine.prototype[n] = f;
+		});
 	}
 
 	function tick() {
@@ -501,6 +560,7 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 		}
 		document.addEventListener('click', clicDw, true);
 		document.addEventListener('click', clicAb, true);
+		try { engancharArranque(); } catch (e) {}
 		if (!reloj) reloj = setInterval(tick, 500);
 		window.addEventListener('pagehide', cerrar);
 		return true;

@@ -29,7 +29,7 @@
  * No modifica rig_skin ni profile_jump: se engancha a sus teclas y funciones.
  */
 Plugins.dw_perfiles_ea7cl = Plugins.dw_perfiles_ea7cl || {};
-Plugins.dw_perfiles_ea7cl._version = 0.4;
+Plugins.dw_perfiles_ea7cl._version = 0.5;
 Plugins.dw_perfiles_ea7cl.no_css = true;
 
 (function (P) {
@@ -259,9 +259,72 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 		});
 	}
 
+	// ---------- 0.5: cada VFO recuerda su SQL ----------
+	// Al pasar de un VFO a otro de otro perfil, el servidor pone el SQL de inicio
+	// del perfil (p. ej. -150) y se perdía el que había dejado el oyente. Se guarda
+	// el SQL de cada VFO (aparte en el SUB del DUAL) y se repone al volver a él.
+	var SQL_CLAVE = (function () {
+		try { if (window.frameElement && window.frameElement.id === 'drx-sub') return 'drs.ea7_vfo_sql'; } catch (e) {}
+		return 'ea7_vfo_sql';
+	})();
+	var sqlAct = null, sqlPend = null, sqlRe = null, sqlListo = 0;
+	function $sql() { return $('#openwebrx-panel-receiver .openwebrx-squelch-slider').first(); }
+	function sqlGuardados() {
+		try { return JSON.parse(localStorage.getItem(SQL_CLAVE)) || {}; } catch (e) { return {}; }
+	}
+	function sqlPoner(v) {
+		var $s = $sql();
+		if (!$s.length || String($s.val()) === String(v)) return;
+		$s.val(v).trigger('input').trigger('change');
+	}
+	// el receptor ya está quieto en el VFO activo (sin cambio de perfil a medias)
+	function asentado(vfo) {
+		try {
+			if (Plugins.profile_jump && Plugins.profile_jump.busy) return false;
+			if (Plugins.rig_skin && Plugins.rig_skin._tuning) return false;
+			var slot = JSON.parse(leer(vfo === 'A' ? 'rig_vfo_a' : 'rig_vfo_b'));
+			return !slot || !slot.freq || Math.abs(UI.getFrequency() - slot.freq) <= 1;
+		} catch (e) { return true; }
+	}
+	function vfoSql(ahora) {
+		if (typeof UI === 'undefined' || !$sql().length) return;
+		var act = leer('rig_vfo_active') === 'B' ? 'B' : 'A';
+		// al cargar la página también se repone (el perfil trae su propio SQL)
+		if (sqlAct === null) { sqlAct = act; sqlPend = { vfo: act, t: ahora }; return; }
+		if (act !== sqlAct) { sqlAct = act; sqlPend = { vfo: act, t: ahora }; sqlRe = null; return; }
+		if (sqlPend) {
+			if (ahora - sqlPend.t > 20000) { sqlPend = null; sqlListo = ahora + 1500; return; }
+			if (ahora - sqlPend.t < 1500 || !asentado(act)) return;
+			var g = sqlGuardados()[act];
+			sqlPend = null;
+			if (g !== undefined && g !== null) {
+				sqlPoner(g);
+				// el servidor puede poner el SQL del perfil un poco después: se mira otra vez
+				sqlRe = { v: g, t: ahora + 2500 };
+			}
+			sqlListo = ahora + 3000;
+			return;
+		}
+		if (sqlRe && ahora >= sqlRe.t) {
+			sqlPoner(sqlRe.v);
+			sqlRe = null;
+			sqlListo = ahora + 1500;
+			return;
+		}
+		if (ahora < sqlListo || sqlRe) return;
+		var v = parseInt($sql().val(), 10);
+		if (!isFinite(v)) return;
+		var todos = sqlGuardados();
+		if (todos[act] !== v) {
+			todos[act] = v;
+			try { localStorage.setItem(SQL_CLAVE, JSON.stringify(todos)); } catch (e) {}
+		}
+	}
+
 	function tick() {
 		marcarVigilado();
 		var s = select(), ahora = Date.now();
+		try { vfoSql(ahora); } catch (e) {}
 		// cualquier cambio de perfil (también a mano) cuenta para la pausa antirrobot
 		if (s && s.value !== vistoKey) {
 			if (vistoKey !== null && ahora - ultimoCambio > 1500) ultimoCambio = ahora;

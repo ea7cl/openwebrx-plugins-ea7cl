@@ -1,5 +1,9 @@
 # Historial de doble_receptor
 
+## v2.1.23 — 18-dic-2026
+- En DUAL, con MAIN y SUB en el mismo SDR, una frecuencia que no cubre ningún perfil ya no saca el aviso rojo «pon antes en el SUB un perfil de esa banda» (ese perfil no existe): sale el letrero FUERA DE RANGO de profile_jump 0.5. Con clave de administrador sigue como antes.
+- Probada en la Pi y en el servidor e instalada en los dos el 18-12-2026.
+
 ## v2.1.22 — 07-dic-2026
 - Las teclas del MAIN y del SUB salen **siempre en 2 filas de 7**. Medían 46 px fijos y rig_skin agranda el panel (zoom) cuando la ventana es más alta: en una ventana alta solo cabían 5 o 6 por fila y salían 3 filas. Ahora cada tecla mide 1/7 del ancho (como mucho 50 px, lo de antes).
 - Las cajas vacías de las teclas de zoom (ocultas en DUAL) ya no cuentan como un hueco más entre teclas.

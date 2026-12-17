@@ -2,7 +2,7 @@
 
 ## v0.5 — 18-dic-2026
 - Con la web en inglés (EN), los avisos del DW entre perfiles (dw_perfiles_ea7cl: «DW watching …», «DW off», «DW: no listener slot left»…) y el «OUT OF RANGE: X MHz, no profile» de profile_jump salen en inglés. 18 avisos; en español no cambia nada.
-- Probado en la prueba de la Pi con la página del Ubuntu, normal y DUAL (el SUB sigue al MAIN). **Aún no instalado** en la Pi ni en el Ubuntu.
+- Probado en la prueba de la Pi con la página del Ubuntu, normal y DUAL (el SUB sigue al MAIN). Instalado en la Pi y en el servidor el 18-12-2026.
 
 ## v0.4 — 08-dic-2026
 - Botón con la bandera de fondo: España para ES y Reino Unido para EN, dibujadas en SVG. Letras con contorno negro y brillo verde (ES) o rojo (EN) alrededor. Algo más grande (unos 32 × 22 px).

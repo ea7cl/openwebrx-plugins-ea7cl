@@ -1239,6 +1239,19 @@
             return p && p.key !== $l().val() ? p : null;
         } catch (e) { return null; }
     }
+    // 2.1.23: ningún perfil cubre la frecuencia y no hay clave de administrador:
+    // profile_jump (0.5) dice «FUERA DE RANGO» y no mueve el SDR, así que no hace
+    // falta el aviso de «pon antes un perfil de esa banda» (no existe ninguno)
+    function sinPerfil(f) {
+        try {
+            var pj = Plugins.profile_jump;
+            if (!pj || !pj.profiles || !pj.profiles.length || typeof pj.find !== 'function' || pj._version < 0.5) return false;
+            if (pj.find(f)) return false;
+            var key = null;
+            try { key = UI.getDemodulatorPanel().getMagicKey(); } catch (e) {}
+            return !key;
+        } catch (e) { return false; }
+    }
     function envolverTuneTo() {
         var R = Plugins.rig_skin;
         if (!R || typeof R.tuneTo !== 'function' || R.tuneTo._drx) return;
@@ -1282,7 +1295,7 @@
                                 ' es del mismo SDR que usa el ' + otro + ' (le cambiaría la banda). No se cambia el ' + yo + '.');
                             return;
                         }
-                    } else if (mismoSdr()) {
+                    } else if (mismoSdr() && !sinPerfil(f)) {
                         aviso((f / 1e6).toFixed(4) + ' MHz está fuera de la banda del ' + yo + '. Para ir allí habría que mover el SDR, ' +
                             'y es el mismo que usa el ' + otro + ' (le cambiaría la banda). Pon antes en el ' + yo + ' un perfil de esa banda.');
                         return;

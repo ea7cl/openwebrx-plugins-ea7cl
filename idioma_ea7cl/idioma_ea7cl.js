@@ -22,7 +22,7 @@
  * dirección de la página.
  */
 Plugins.idioma_ea7cl = Plugins.idioma_ea7cl || {};
-Plugins.idioma_ea7cl._version = 0.4;
+Plugins.idioma_ea7cl._version = 0.5;
 Plugins.idioma_ea7cl.no_css = true;
 Plugins.idioma_ea7cl.BOTON = 'arriba';   // elegido por EA7CL el 08-12-2026
 
@@ -302,7 +302,23 @@ Plugins.idioma_ea7cl.PARES = [
 	['Update the orbits', 'Actualizar las órbitas'],
 	['Mute / unmute audio', 'Silenciar / activar el audio'],
 	['Neural network not available in this browser', 'Red neuronal no disponible en este navegador'],
-	['Voice detected by the neural network', 'Voz detectada por la red neuronal']
+	['Voice detected by the neural network', 'Voz detectada por la red neuronal'],
+	// 0.5: avisos del DW entre perfiles (dw_perfiles_ea7cl) y de profile_jump
+	['DW: getting ready…', 'DW: preparando…'],
+	['DW: no listener slot left', 'DW: no queda plaza de oyente'],
+	['DW: the server does not allow watching', 'DW: el servidor no deja vigilar'],
+	['DW: that SDR is not available', 'DW: ese SDR no está disponible'],
+	['DW: that SDR is on another profile now', 'DW: ese SDR está en otro perfil ahora'],
+	['DW: the frequency is outside that SDR', 'DW: la frecuencia queda fuera de ese SDR'],
+	['DW: A/B key not found', 'DW: no encuentro la tecla A/B'],
+	['DW: could not change profile', 'DW: no se pudo cambiar de perfil'],
+	['DW off (profile changed)', 'DW apagado (cambio de perfil)'],
+	['DW off: staying here', 'DW apagado: te quedas aquí'],
+	['DW off', 'DW apagado'],
+	['DW: the other SDR does not answer', 'DW: el otro SDR no responde'],
+	['DW: watching was cut off', 'DW: se cortó la vigilancia'],
+	['DW: same SDR, cannot watch both at once', 'DW: mismo SDR, no se puede vigilar a la vez'],
+	['profile not available', 'perfil no disponible']
 ];
 
 // Textos con una parte variable: [inglés, español] como expresiones regulares.
@@ -355,7 +371,11 @@ Plugins.idioma_ea7cl.REGLAS = [
 	[[/^Web Audio API inicializada exitosamente, usando (.+)$/, 'Web Audio API iniciada, usando $1'], null],
 	[[/^WebSocket has closed unexpectedly\. Attempting to reconnect in (.+) seconds\.\.\.$/, 'Se cortó la conexión WebSocket. Reconectando en $1 segundos...'],
 		[/^(?:WebSocket se cerró inesperadamente\. Intentando reconectarse|Se cortó la conexión WebSocket\. Reconectando) en (.+) segundos\.\.\.$/, 'WebSocket has closed unexpectedly. Attempting to reconnect in $1 seconds...']],
-	[[/^WebSocket se cerró inesperadamente\. Intentando reconectarse en (.+) segundos\.\.\.$/, 'Se cortó la conexión WebSocket. Reconectando en $1 segundos...'], null]
+	[[/^WebSocket se cerró inesperadamente\. Intentando reconectarse en (.+) segundos\.\.\.$/, 'Se cortó la conexión WebSocket. Reconectando en $1 segundos...'], null],
+	// 0.5: avisos con número del DW entre perfiles y de profile_jump (se escriben en español)
+	[[/^DW watching (.+) MHz$/, 'DW vigilando $1 MHz'], [/^DW vigilando (.+) MHz$/, 'DW watching $1 MHz']],
+	[[/^DW: back in (\d+) s$/, 'DW: vuelvo en $1 s'], [/^DW: vuelvo en (\d+) s$/, 'DW: back in $1 s']],
+	[[/^OUT OF RANGE: (.+) MHz, no profile$/, 'FUERA DE RANGO: $1 MHz sin perfil'], [/^FUERA DE RANGO: (.+) MHz sin perfil$/, 'OUT OF RANGE: $1 MHz, no profile']]
 ];
 
 // ---------------------------------------------------------------------------

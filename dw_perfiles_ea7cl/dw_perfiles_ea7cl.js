@@ -1,0 +1,451 @@
+/*
+ * dw_perfiles_ea7cl - plugin de EA7CL para OpenWebRX+ (con rig_skin y profile_jump)
+ *
+ * Amplía la tecla DW (doble escucha) de rig_skin, de George Anestopoulos
+ * (aganet, SV1DOD / HB9ISH). El DW de rig_skin solo vigila el otro VFO si
+ * cae dentro de la cascada del perfil actual. Con este plugin, si el otro
+ * VFO está en un perfil de OTRO SDR (por ejemplo VFO A en 144 MHz y VFO B
+ * en 27,275 MHz), el DW lo vigila igualmente y, cuando hay señal, salta a
+ * ese perfil; al acabar la señal vuelve al perfil de origen.
+ *
+ * Cómo vigila: abre una segunda conexión oculta al servidor que solo recibe
+ * la cascada del otro SDR (sin audio ni demodulador) y mide la señal en la
+ * frecuencia del otro VFO con el mismo criterio que rig_skin (pico frente
+ * al ruido de alrededor, con la sensibilidad del clic derecho del DW).
+ *
+ * Cuidados:
+ *  - Solo vigila SDR distintos del actual. Dos perfiles del mismo SDR no se
+ *    pueden oír a la vez.
+ *  - La conexión oculta usa «setsdr», que nunca cambia el perfil de un SDR:
+ *    en un SDR con varios perfiles (SDRplay, DAB) solo vigila si ese SDR ya
+ *    está en el perfil que cubre la frecuencia; si no, avisa y no hace nada.
+ *  - Antirrobot: entre dos cambios de perfil deja siempre al menos 12 s
+ *    (el servidor solo castiga cambios a menos de 10 s) y la conexión
+ *    oculta se abre pasados 11 s desde que se cargó la página.
+ *  - Ocupa una plaza más de oyente (max_clients_per_ip) mientras está activo,
+ *    salvo en DUAL si el otro receptor ya está en el perfil vigilado: entonces
+ *    usa su cascada y no abre la conexión oculta.
+ *
+ * No modifica rig_skin ni profile_jump: se engancha a sus teclas y funciones.
+ */
+Plugins.dw_perfiles_ea7cl = Plugins.dw_perfiles_ea7cl || {};
+Plugins.dw_perfiles_ea7cl._version = 0.4;
+Plugins.dw_perfiles_ea7cl.no_css = true;
+
+(function (P) {
+	var ENTRE_CAMBIOS = 12000;   // ms mínimos entre dos cambios de perfil
+	var TRAS_CARGA = 11000;      // ms tras cargar la página antes de abrir la conexión oculta
+	var CON_SENAL = 1500;        // ms con señal para saltar (como rig_skin)
+	var SIN_SENAL = 4000;        // ms sin señal para volver
+	var TIEMPO_SALTO = 20000;    // ms máximos para completar un salto
+
+	var cargada = Date.now();
+	var margen = 8;              // dB sobre el ruido (lo cambia el clic derecho del DW)
+
+	// estado: 'apagado', 'preparando', 'casa' (vigilando), 'saltando', 'fuera', 'volviendo'
+	var estado = 'apagado';
+	var ws = null, cfg = {}, codec = null, ultimaFft = null;
+	var obj = null;              // { freq, mod, key, sdr }
+	var casaKey = null;          // perfil desde el que se vigila
+	var ultimoCambio = 0;        // hora del último cambio de perfil hecho por nosotros
+	var desde = null;            // desde cuándo hay (o no hay) señal
+	var esperado = null;         // frecuencia que debe tener el receptor
+	var miClick = false;         // el clic en A/B lo hacemos nosotros
+	var reloj = null, plazo = null, esperaAbrir = null;
+	var vistoKey = null;         // último perfil visto, para contar también los cambios a mano
+
+	function $dw() { return $('.owrx-rig-key-dw').first(); }
+	function $ab() {
+		return $('#owrx-rig-keys-right .owrx-rig-key').filter(function () {
+			return $(this).clone().children().remove().end().text().trim() === 'A/B';
+		}).first();
+	}
+	function select() { return document.getElementById('openwebrx-sdr-profiles-listbox'); }
+	function aviso(t) {
+		try { if (Plugins.rig_skin && Plugins.rig_skin.flash) Plugins.rig_skin.flash(t); } catch (e) {}
+	}
+	function leer(k) {
+		try { return (typeof LS !== 'undefined' && LS.has(k)) ? LS.loadStr(k) : null; } catch (e) { return null; }
+	}
+	// el VFO que no está activo (el que vigila el DW)
+	function otroVfo() {
+		var act = leer('rig_vfo_active') === 'B' ? 'B' : 'A';
+		try { return JSON.parse(leer(act === 'A' ? 'rig_vfo_b' : 'rig_vfo_a')) || null; } catch (e) { return null; }
+	}
+	function enVentana(f) {
+		return typeof center_freq !== 'undefined' && typeof bandwidth !== 'undefined' &&
+			Math.abs(f - center_freq) < bandwidth / 2 - 5000;
+	}
+	function luz() {
+		var $k = $dw();
+		$k.toggleClass('highlighted', estado !== 'apagado');
+		$k.toggleClass('dw-active', estado === 'fuera' || estado === 'saltando' || estado === 'volviendo');
+	}
+
+	// ---------- conexión oculta: solo cascada del otro SDR ----------
+	function abrir() {
+		cerrar();
+		cfg = {};
+		ultimaFft = null;
+		var url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host +
+			location.pathname.replace(/[^\/]*$/, '') + 'ws/';
+		try { ws = new WebSocket(url); } catch (e) { fallo('DW: sin conexión'); return; }
+		var w = ws;
+		w.binaryType = 'arraybuffer';
+		w.onopen = function () {
+			w.send('SERVER DE CLIENT client=openwebrx.js type=receiver');
+			w.send(JSON.stringify({ type: 'connectionproperties', params: { output_rate: 12000, hd_output_rate: 48000 } }));
+			w.send(JSON.stringify({ type: 'setsdr', params: { sdr: obj.sdr } }));
+		};
+		w.onmessage = function (ev) { if (ws === w) recibir(ev); };
+		w.onclose = function () {
+			if (ws !== w) return;
+			ws = null;
+			if (estado !== 'apagado') fallo('DW: se cortó la vigilancia');
+		};
+	}
+	function cerrar() {
+		if (ws) { var w = ws; ws = null; try { w.close(); } catch (e) {} }
+	}
+
+	function recibir(ev) {
+		if (typeof ev.data === 'string') {
+			var m;
+			try { m = JSON.parse(ev.data); } catch (e) { return; }
+			if (m.type === 'config' && m.value) {
+				for (var k in m.value) cfg[k] = m.value[k];
+				if (cfg.sdr_id === obj.sdr && cfg.profile_id) {
+					if (estado === 'preparando') comprobarPerfil();
+					else if (estado !== 'apagado' && cfg.sdr_id + '|' + cfg.profile_id !== obj.key) fallo('DW: ese SDR está en otro perfil ahora');
+				}
+			} else if (m.type === 'backoff') {
+				fallo(m.reason === 'Demasiados clientes' ? 'DW: no queda plaza de oyente' : 'DW: el servidor no deja vigilar');
+			} else if (m.type === 'sdr_error') {
+				fallo('DW: ese SDR no está disponible');
+			}
+			return;
+		}
+		if (cfg.sdr_id !== obj.sdr) return;
+		var tipo = new Uint8Array(ev.data, 0, 1)[0];
+		if (tipo !== 1) return;
+		var datos = ev.data.slice(1), f32;
+		if (cfg.fft_compression === 'adpcm') {
+			if (!codec) codec = new ImaAdpcmCodec();
+			codec.reset();
+			var i16 = codec.decode(new Uint8Array(datos));
+			var pad = typeof COMPRESS_FFT_PAD_N !== 'undefined' ? COMPRESS_FFT_PAD_N : 10;
+			f32 = new Float32Array(i16.length - pad);
+			for (var i = 0; i < f32.length; i++) f32[i] = i16[i + pad] / 100;
+		} else {
+			f32 = new Float32Array(datos);
+		}
+		ultimaFft = f32;
+	}
+
+	// el SDR vigilado debe estar YA en el perfil que cubre la frecuencia
+	function comprobarPerfil() {
+		var actual = cfg.sdr_id + '|' + cfg.profile_id;
+		if (actual !== obj.key) {
+			fallo('DW: ese SDR está en otro perfil ahora');
+			return;
+		}
+		if (!cubre(obj.freq)) { fallo('DW: la frecuencia queda fuera de ese SDR'); return; }
+		armar();
+	}
+
+	function armar() {
+		clearTimeout(plazo);
+		estado = 'casa';
+		casaKey = select() ? select().value : null;
+		esperado = UI.getFrequency();
+		desde = null;
+		luz();
+		aviso('DW vigilando ' + (obj.freq / 1e6).toFixed(3) + ' MHz');
+	}
+
+	function cubre(f) {
+		return cfg.center_freq && cfg.samp_rate && Math.abs(f - cfg.center_freq) < cfg.samp_rate / 2 - 5000;
+	}
+
+	// DUAL (doble_receptor): el otro receptor de la misma página
+	function otraVentana() {
+		try {
+			if (window.frameElement && window.frameElement.id === 'drx-sub') return window.parent;
+			var f = document.getElementById('drx-sub');
+			return f && f.contentWindow;
+		} catch (e) { return null; }
+	}
+	// si el otro receptor del DUAL ya está en el perfil vigilado, se usa su
+	// cascada y no hace falta la conexión oculta (ahorra una plaza de oyente)
+	function prestado() {
+		if (!obj) return null;
+		try {
+			var w = otraVentana();
+			if (!w || !w.Plugins || !w.Plugins.rig_skin) return null;
+			var s = w.document.getElementById('openwebrx-sdr-profiles-listbox');
+			var d = w.Plugins.rig_skin._lastFft;
+			if (s && s.value === obj.key && d && d.length && typeof w.center_freq === 'number' && typeof w.bandwidth === 'number') {
+				return { data: d, center: w.center_freq, rate: w.bandwidth };
+			}
+		} catch (e) {}
+		return null;
+	}
+	function fuente() {
+		var p = prestado();
+		if (p) return p;
+		// ya en el perfil vigilado (tras el salto): la cascada propia
+		try {
+			var s = select(), d = Plugins.rig_skin._lastFft;
+			if (s && s.value === obj.key && d && d.length && typeof center_freq === 'number' && typeof bandwidth === 'number') {
+				return { data: d, center: center_freq, rate: bandwidth };
+			}
+		} catch (e) {}
+		if (ultimaFft && cfg.sdr_id + '|' + cfg.profile_id === obj.key) return { data: ultimaFft, center: cfg.center_freq, rate: cfg.samp_rate };
+		return null;
+	}
+
+	// señal/ruido en f sobre la cascada vigilada, igual que rig_skin.snrAt
+	function snr(f) {
+		var src = fuente();
+		if (!src || !src.rate || Math.abs(f - src.center) >= src.rate / 2 - 5000) return null;
+		var data = src.data;
+		var hz = src.rate / data.length;
+		var c = (f - src.center) / hz + data.length / 2;
+		var b0 = Math.max(0, Math.floor(c - 1500 / hz)), b1 = Math.min(data.length - 1, Math.ceil(c + 1500 / hz));
+		var pk = -1000, b;
+		for (b = b0; b <= b1; b++) if (data[b] > pk) pk = data[b];
+		var g0 = Math.max(0, Math.floor(c - 8000 / hz)), g1 = Math.min(data.length - 1, Math.ceil(c + 8000 / hz));
+		var guarda = 2000 / hz, vals = [];
+		for (b = g0; b <= g1; b++) if (Math.abs(b - c) > guarda) vals.push(data[b]);
+		if (vals.length < 4) return null;
+		vals.sort(function (x, y) { return x - y; });
+		return pk - vals[Math.floor(vals.length / 2)];
+	}
+
+	// ---------- saltos ----------
+	function pulsarAB() {
+		var $k = $ab();
+		if (!$k.length) return false;
+		miClick = true;
+		try { $k.trigger('click'); } finally { miClick = false; }
+		return true;
+	}
+
+	function saltar(destino, sig) {
+		estado = sig;
+		ultimoCambio = Date.now();
+		luz();
+		if (!pulsarAB()) { fallo('DW: no encuentro la tecla A/B'); return; }
+		clearTimeout(plazo);
+		plazo = setTimeout(function () {
+			if (estado === sig) fallo('DW: no se pudo cambiar de perfil');
+		}, TIEMPO_SALTO);
+		P._destino = destino;
+	}
+
+	// ¿ya ha llegado el receptor al perfil y la frecuencia de destino?
+	function llegado(d) {
+		var s = select();
+		return s && s.value === d.key && Math.abs(UI.getFrequency() - d.freq) <= 1;
+	}
+
+	// marca el VFO vigilado (también con el DW normal de rig_skin): late mientras
+	// el DW escucha; al saltar al otro deja de latir y parpadea la tecla DW
+	function marcarVigilado() {
+		var $k = $dw();
+		var vigila = $k.hasClass('highlighted') && !$k.hasClass('dw-active');
+		$('.owrx-rig-vfo-box').each(function () {
+			$(this).toggleClass('dwp-vigilado', vigila && !$(this).hasClass('active'));
+		});
+	}
+
+	function tick() {
+		marcarVigilado();
+		var s = select(), ahora = Date.now();
+		// cualquier cambio de perfil (también a mano) cuenta para la pausa antirrobot
+		if (s && s.value !== vistoKey) {
+			if (vistoKey !== null && ahora - ultimoCambio > 1500) ultimoCambio = ahora;
+			vistoKey = s.value;
+		}
+		if (estado === 'apagado' || estado === 'preparando' || typeof UI === 'undefined') return;
+		// sin cascada prestada ni propia: hace falta la conexión oculta
+		if (!ws && !fuente() && ahora - cargada >= TRAS_CARGA) abrir();
+		var nivel = snr(obj.freq);
+		var hay = nivel !== null && nivel >= margen;
+		var nohay = nivel === null || nivel < margen - 3;
+
+		if (estado === 'casa') {
+			// el oyente cambió de perfil a mano: se apaga
+			if (s && casaKey && s.value !== casaKey) { apagar('DW apagado (cambio de perfil)'); return; }
+			esperado = UI.getFrequency();
+			if (hay) {
+				if (desde === null) desde = ahora;
+				if (ahora - desde >= CON_SENAL && ahora - ultimoCambio >= ENTRE_CAMBIOS) {
+					P._casa = { key: s ? s.value : null, freq: UI.getFrequency() };
+					desde = null;
+					saltar({ key: obj.key, freq: obj.freq }, 'saltando');
+				}
+			} else desde = null;
+		} else if (estado === 'saltando') {
+			if (llegado(P._destino)) {
+				clearTimeout(plazo);
+				estado = 'fuera';
+				esperado = UI.getFrequency();
+				desde = null;
+				luz();
+			}
+		} else if (estado === 'fuera') {
+			// el oyente movió el dial o cambió de perfil: se queda ahí y se apaga el DW
+			if ((s && s.value !== obj.key) || Math.abs(UI.getFrequency() - esperado) > 1) {
+				fallo('DW apagado: te quedas aquí');
+				return;
+			}
+			if (nohay) {
+				if (desde === null) desde = ahora;
+				if (ahora - desde >= SIN_SENAL && ahora - ultimoCambio >= ENTRE_CAMBIOS) {
+					desde = null;
+					saltar(P._casa, 'volviendo');
+				}
+			} else desde = null;
+		} else if (estado === 'volviendo') {
+			if (llegado(P._casa)) {
+				clearTimeout(plazo);
+				estado = P._apagarAlVolver ? 'apagado' : 'casa';
+				if (estado === 'apagado') { P._apagarAlVolver = false; cerrar(); }
+				casaKey = s ? s.value : null;
+				esperado = UI.getFrequency();
+				desde = null;
+				luz();
+			}
+		}
+	}
+
+	// ---------- encender / apagar ----------
+	function encender(otro, destino) {
+		obj = { freq: otro.freq, mod: otro.mod, key: destino.key, sdr: destino.key.split('|')[0] };
+		estado = 'preparando';
+		luz();
+		var p = prestado();
+		if (p) {
+			// DUAL: el otro receptor ya está en ese perfil; se vigila con su cascada
+			if (Math.abs(obj.freq - p.center) >= p.rate / 2 - 5000) { fallo('DW: la frecuencia queda fuera de ese SDR'); return; }
+			armar();
+			return;
+		}
+		var falta = TRAS_CARGA - (Date.now() - cargada);
+		if (falta > 0) aviso('DW: preparando…');
+		clearTimeout(esperaAbrir);
+		esperaAbrir = setTimeout(function () {
+			if (estado !== 'preparando') return;
+			abrir();
+			clearTimeout(plazo);
+			plazo = setTimeout(function () {
+				if (estado === 'preparando') fallo('DW: el otro SDR no responde');
+			}, 15000);
+		}, Math.max(0, falta));
+		if (!reloj) reloj = setInterval(tick, 500);
+	}
+
+	function apagar(texto) {
+		clearTimeout(esperaAbrir);
+		clearTimeout(plazo);
+		if (estado === 'fuera' && P._casa) {
+			// como el DW de rig_skin: al apagarlo estando en el otro VFO se vuelve,
+			// pero respetando la pausa entre cambios de perfil
+			var falta = ENTRE_CAMBIOS - (Date.now() - ultimoCambio);
+			P._apagarAlVolver = true;
+			if (falta > 0) aviso('DW: vuelvo en ' + Math.ceil(falta / 1000) + ' s');
+			setTimeout(function () {
+				if (estado === 'fuera') saltar(P._casa, 'volviendo');
+			}, Math.max(0, falta));
+			return;
+		}
+		estado = 'apagado';
+		P._apagarAlVolver = false;
+		cerrar();
+		luz();
+		if (texto) aviso(texto);
+	}
+
+	function fallo(texto) {
+		estado = 'apagado';
+		P._apagarAlVolver = false;
+		clearTimeout(esperaAbrir);
+		clearTimeout(plazo);
+		cerrar();
+		luz();
+		aviso(texto);
+	}
+
+	// clic en DW: decide si es para rig_skin (mismo perfil) o para nosotros
+	function clicDw(e) {
+		var $k = $dw();
+		if (!$k.length || !$.contains(document, $k[0])) return;
+		if (e.target !== $k[0] && !$.contains($k[0], e.target)) return;
+		// los clics en el menú de sensibilidad son de rig_skin; apuntamos el valor
+		var $item = $(e.target).closest('.owrx-rig-rit-menu-item');
+		if ($item.length) {
+			var db = parseInt($item.text(), 10);
+			if (db > 0) margen = db;
+			return;
+		}
+		if (estado !== 'apagado') {
+			e.stopImmediatePropagation();
+			e.preventDefault();
+			apagar('DW apagado');
+			return;
+		}
+		if (typeof UI === 'undefined') return;
+		var otro = otroVfo();
+		if (!otro || !otro.freq || enVentana(otro.freq)) return;   // lo hace rig_skin
+		var pj = Plugins.profile_jump;
+		var s = select();
+		if (!pj || typeof pj.find !== 'function' || !s) return;
+		var destino = pj.find(otro.freq);
+		if (!destino) return;                                      // rig_skin avisa como siempre
+		e.stopImmediatePropagation();
+		e.preventDefault();
+		if (destino.key.split('|')[0] === s.value.split('|')[0]) {
+			Plugins.rig_skin.pulseKey && Plugins.rig_skin.pulseKey($k);
+			aviso('DW: mismo SDR, no se puede vigilar a la vez');
+			return;
+		}
+		encender(otro, destino);
+	}
+
+	// A/B pulsado por el oyente: el DW entre perfiles se apaga
+	function clicAb(e) {
+		if (miClick || estado === 'apagado') return;
+		var $k = $ab();
+		if (!$k.length || (e.target !== $k[0] && !$.contains($k[0], e.target))) return;
+		estado = 'apagado';
+		cerrar();
+		luz();
+	}
+
+	P.init = function () {
+		// el LED de rig_skin (14x4 px, verde sobre la tecla encendida) casi no se ve:
+		// mientras está en el otro VFO parpadea la tecla DW entera
+		if (!document.getElementById('dwp-estilo')) {
+			var st = document.createElement('style');
+			st.id = 'dwp-estilo';
+			st.textContent = '@keyframes dwp-parpadeo{0%{opacity:1}50%{opacity:.3}}' +
+				'#openwebrx-panel-receiver .owrx-rig-key-dw.dw-active{animation:dwp-parpadeo 1s step-end infinite}' +
+				// la frecuencia vigilada late despacio mientras el DW está a la escucha
+				'@keyframes dwp-vigila{0%,100%{color:inherit;text-shadow:none}50%{color:#ffb347;text-shadow:0 0 8px rgba(255,152,0,.85)}}' +
+				'.owrx-rig-vfo-box.dwp-vigilado .owrx-rig-vfo-freq,.owrx-rig-vfo-box.dwp-vigilado .owrx-rig-vfo-freq *{animation:dwp-vigila 2.4s ease-in-out infinite}';
+			document.head.appendChild(st);
+		}
+		document.addEventListener('click', clicDw, true);
+		document.addEventListener('click', clicAb, true);
+		if (!reloj) reloj = setInterval(tick, 500);
+		window.addEventListener('pagehide', cerrar);
+		return true;
+	};
+
+	// para pruebas
+	P._margen = function (db) { if (db > 0) margen = db; return margen; };
+	P._estado = function () {
+		return { estado: estado, ultimoCambio: ultimoCambio, margen: margen, obj: obj, cfg: { sdr_id: cfg.sdr_id, profile_id: cfg.profile_id, center_freq: cfg.center_freq, samp_rate: cfg.samp_rate }, snr: obj ? snr(obj.freq) : null, fuente: obj ? (prestado() ? 'prestada' : (ws ? 'oculta' : 'propia o ninguna')) : null };
+	};
+})(Plugins.dw_perfiles_ea7cl);

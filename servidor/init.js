@@ -82,6 +82,7 @@ Plugins.load('rig_volumen_ea7cl');
 Plugins.load('rig_fil_ea7cl');   // EA7CL: FIL y TS con desplegable
 Plugins.load('rig_dx_spotter');
 Plugins.load('profile_jump');
+Plugins.load('dw_perfiles_ea7cl');   // EA7CL: DW de rig entre perfiles de SDR distintos
 
 
 Plugins.load('smeter_led');

@@ -26,6 +26,7 @@ Desarrollos para el receptor OpenWebRX+ de EA7CL (Málaga). Cada desarrollo va e
 | [`servidor/`](servidor/) | `init.js` del servidor y scripts del sistema (dablin, filtro_detector, bloquear_redes). | — |
 | [`rig_zoom/`](rig_zoom/) | Escala del panel de rig_skin (ahora no se carga). | ver [CHANGELOG](rig_zoom/CHANGELOG.md) |
 | [`profile_jump/`](profile_jump/) | Cambia al perfil que cubre la frecuencia pedida (DX cluster, MEM…), con su generador de `profiles.json`. | ver [CHANGELOG](profile_jump/CHANGELOG.md) |
+| [`dw_perfiles_ea7cl/`](dw_perfiles_ea7cl/) | Tecla DW de rig_skin entre perfiles: vigila el otro VFO aunque esté en otro SDR y salta a su perfil cuando hay señal (también en DUAL). | ver [CHANGELOG](dw_perfiles_ea7cl/CHANGELOG.md) |
 | [`perfil_recordado/`](perfil_recordado/) | Cada navegador vuelve a su último perfil, frecuencia y modo, también tras un corte. | ver [CHANGELOG](perfil_recordado/CHANGELOG.md) |
 | [`smeter_bandas/`](smeter_bandas/) | Corrige la lectura del S-meter en perfiles que marcan de más (27, 28, 50 MHz…). | ver [CHANGELOG](smeter_bandas/CHANGELOG.md) |
 | [`meteo_letrero/`](meteo_letrero/) | Letrero con el tiempo de la estación Davis, con su tarea de cada minuto. | ver [CHANGELOG](meteo_letrero/CHANGELOG.md) |

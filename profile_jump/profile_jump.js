@@ -11,7 +11,7 @@
  * actualizaciones de rig_skin no borran este plugin.
  */
 Plugins.profile_jump = Plugins.profile_jump || {};
-Plugins.profile_jump._version = 0.4;
+Plugins.profile_jump._version = 0.5;
 Plugins.profile_jump.no_css = true;
 Plugins.profile_jump.profiles = [];
 Plugins.profile_jump.busy = null;
@@ -152,6 +152,17 @@ Plugins.profile_jump._hook = function () {
 				arguments[0] = f;
 				try {
 					if (self.profiles.length && self.jump(f, mode)) return;
+					// EA7CL 0.5: ningún perfil cubre la frecuencia (teclado o rueda):
+					// letrero en el acto, en vez de esperar 5 s sin que pase nada.
+					// Con la clave del administrador se deja actuar a rig_skin.
+					if (self.profiles.length && !self._inWindow(f) && !self.find(f)) {
+						var key = null;
+						try { key = UI.getDemodulatorPanel().getMagicKey(); } catch (e) {}
+						if (!key) {
+							self._flash('FUERA DE RANGO: ' + (f / 1e6).toFixed(3) + ' MHz sin perfil');
+							return;
+						}
+					}
 				} catch (error) {
 					console.warn('profile_jump:', error);
 				}

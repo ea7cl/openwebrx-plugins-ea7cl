@@ -8,7 +8,7 @@
  * Lo recordado se guarda solo en el navegador del oyente (localStorage).
  */
 Plugins.perfil_recordado = Plugins.perfil_recordado || {};
-Plugins.perfil_recordado._version = 0.3;
+Plugins.perfil_recordado._version = 0.4;
 // EA7CL: enlace con frecuencia (#freq=...): al entrar por un enlace, no volver al perfil recordado
 Plugins.perfil_recordado._enlace = +((location.hash.match(/freq=(\d+)/) || [])[1] || 0);
 // 0.3: modo del enlace (#...,mod=nfm) para usarlo si hay que saltar de perfil
@@ -124,8 +124,54 @@ Plugins.perfil_recordado._restaurar = function (reconexion) {
 	this._sintonizar(d);
 };
 
+// 0.4: al abrir, el servidor pone primero su perfil inicial y unos 2,5 s despues
+// se salta al recordado. Ese rato no debe sonar: no es lo que el oyente dejo
+// (con SQL abierto era ruido de FM). Como mucho MAX_CALLADO ms.
+Plugins.perfil_recordado.MAX_CALLADO = 8000;
+Plugins.perfil_recordado._dePaso = function () {
+	if (!this._pendiente || Date.now() - this._abierto > this.MAX_CALLADO) return false;
+	try {
+		var d = this._leer();
+		if (!this._reconexion && this._enlace && (!d || !d.p || Math.abs(this._enlace - (d.f || 0)) > 50)) {
+			return !this._enVentana(this._enlace);      // enlace a una frecuencia de otro perfil
+		}
+		if (!d || !d.p) return false;
+		if (!this._reconexion && Date.now() - (d.t || 0) > this.DIAS * 86400000) return false;
+		if (!this._existe(d.p)) return false;
+		if (this.EVITAR_SDR_COMPARTIDO && !this._reconexion && this._compartido(d.p)) return false;
+		// currentprofile lo pone el servidor; la lista cambia antes, al pedirlo
+		if (String(currentprofile) !== d.p) return true;
+		// ya en el perfil: falta colocar la frecuencia o el modo
+		if (!d.f || !this._enVentana(d.f)) return false;
+		return Math.abs(UI.getFrequency() - d.f) > 50 || (!!d.m && UI.getModulation() !== d.m);
+	} catch (e) { return false; }
+};
+
+Plugins.perfil_recordado._engancharAudio = function () {
+	var self = this;
+	if (typeof AudioEngine === 'undefined') return;
+	['pushAudio', 'pushHdAudio', 'pushHdStereo'].forEach(function (n) {
+		var o = AudioEngine.prototype[n];
+		if (typeof o !== 'function' || o._ea7paso) return;
+		var f = function (data) {
+			if (!self._dePaso()) return o.apply(this, arguments);
+			// comprimido: descomprimir y tirar, para no descolocar el descompresor
+			if (this.compression === 'adpcm') {
+				try {
+					var b = new Uint8Array(data);
+					if (n === 'pushHdStereo') this.audioCodec.decodeStereoWithSync(b);
+					else this.audioCodec.decodeWithSync(b);
+				} catch (e) {}
+			}
+		};
+		f._ea7paso = true;
+		AudioEngine.prototype[n] = f;
+	});
+};
+
 Plugins.perfil_recordado.init = function () {
 	var self = this;
+	this._engancharAudio();
 	this._pendiente = true;
 	this._reconexion = false;
 	this._abierto = Date.now();

@@ -1,6 +1,6 @@
 # perfil_recordado — vuelve al último perfil (EA7CL)
 
-Plugin de receptor para OpenWebRX+, versión **0.3** (21-nov-2026), idéntica a la que funciona en el
+Plugin de receptor para OpenWebRX+, versión **0.4** (18-dic-2026), idéntica a la que funciona en el
 servidor `openwebrx`.
 
 ## Qué hace
@@ -15,6 +15,7 @@ servidor `openwebrx`.
   el enlace y no lo recordado. Si esa frecuencia no está en el perfil con el que se entra, salta al perfil
   que la cubre (con la lista `profiles.json` de [`profile_jump`](../profile_jump/)) y pone la frecuencia
   y el modo del enlace. F5 sigue igual, porque OpenWebRX deja en la dirección la frecuencia actual.
+- **Arranque sin ruido** (0.4): mientras va del perfil inicial al recordado, el perfil de paso no suena.
 - Solo cuenta como **reconexión** si antes se cortó la conexión (0.3; antes, la primera apertura de la
   página también contaba como reconexión y por eso no se respetaba el enlace).
 

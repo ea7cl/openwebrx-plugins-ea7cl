@@ -1,5 +1,10 @@
 # Cambios — listeners (LST) versión EA7CL
 
+## v1.8 — 18-dic-2026
+- La línea de lo que vigila el DW entre perfiles (dw_perfiles_ea7cl 0.9) lleva el país y la localidad del oyente; antes
+  salía «?». La presencia publica también el perfil, la frecuencia y el modo vigilados (`vigila`).
+- Instalada en la Pi y en el servidor el 18-12-2026.
+
 ## v1.7.1 — 3-dic-2026
 - Si el oyente usa una VPN (Cloudflare WARP, iCloud), la base de países del servidor puede fallar: ahora
   manda el país que da su navegador. Antes salía, por ejemplo, Canadá con un oyente de Málaga.

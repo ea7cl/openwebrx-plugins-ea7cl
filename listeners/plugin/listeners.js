@@ -7,7 +7,7 @@
  */
 
 Plugins.listeners = Plugins.listeners || {};
-Plugins.listeners._version = 0.1;
+Plugins.listeners._version = 1.8;
 
 Plugins.listeners.defaults = {
 	supabaseUrl: '',
@@ -294,8 +294,20 @@ Plugins.listeners._capture = function () {
 		filter_high: this._number(bandpass.high_cut),
 		tuned_since: this.state.tunedSince,
 		country: this.state.country,
-		city: this.state.city
+		city: this.state.city,
+		vigila: this._vigila()
 	};
+};
+
+// EA7CL v1.8: lo que vigila el DW entre perfiles (dw_perfiles_ea7cl). Su conexion
+// oculta es otro cliente para el servidor; asi se sabe de quien es y de donde
+Plugins.listeners._vigila = function () {
+	try {
+		var dw = Plugins.dw_perfiles_ea7cl;
+		return (dw && dw._vigila && dw._vigila()) || null;
+	} catch (error) {
+		return null;
+	}
 };
 
 Plugins.listeners._publish = function () {
@@ -370,8 +382,16 @@ Plugins.listeners._validPresence = function (presence) {
 		filter_high: this._number(presence.filter_high),
 		tuned_since: Number.isFinite(tunedSince) ? new Date(tunedSince).toISOString() : null,
 		country: this._countryCode(presence.country),
-		city: this._shortText(presence.city, 40)
+		city: this._shortText(presence.city, 40),
+		vigila: this._validVigila(presence.vigila)
 	};
+};
+
+Plugins.listeners._validVigila = function (v) {
+	var frequency = v ? this._number(v.frequency) : null;
+	if (frequency === null || frequency <= 0 || frequency > 1e12 || !v.profile_key) return null;
+	return {profile_key: this._shortText(v.profile_key, 160), frequency: Math.round(frequency),
+		mode_id: this._shortText(v.mode_id, 40)};
 };
 
 Plugins.listeners._safeUrl = function (value) {
@@ -497,6 +517,23 @@ Plugins.listeners._lista = function () {
 			}
 		}
 		return null;
+	});
+	// v1.8: conexiones ocultas del DW: pais y localidad del oyente que vigila ahi
+	var vigias = this.state.presences.filter(function (p) { return p.receiver_id === id && p.vigila; });
+	filas.forEach(function (f, n) {
+		if (casadas[n]) return;
+		var elegido = -1;
+		vigias.forEach(function (p, i) {
+			if (p.vigila.profile_key !== f.profile_key || Math.abs(p.vigila.frequency - f.frequency) > 1000) return;
+			if (p.vigila.mode_id && p.vigila.mode_id !== f.mode_id) return;
+			// mejor el del mismo pais; si no hay, cualquiera (VPN o red de casa)
+			if (elegido < 0 || (vigias[elegido].country !== f.country && p.country === f.country)) elegido = i;
+		});
+		if (elegido < 0) return;
+		var p = vigias.splice(elegido, 1)[0];
+		f.country = p.country || f.country;
+		f.city = p.city;
+		casadas[n] = f;
 	});
 	// v1.7.1: misma sintonia pero otro pais. Con una VPN (Cloudflare WARP, iCloud) la
 	// base del servidor puede fallar: manda el pais que da el navegador del oyente

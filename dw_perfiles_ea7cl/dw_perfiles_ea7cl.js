@@ -29,7 +29,7 @@
  * No modifica rig_skin ni profile_jump: se engancha a sus teclas y funciones.
  */
 Plugins.dw_perfiles_ea7cl = Plugins.dw_perfiles_ea7cl || {};
-Plugins.dw_perfiles_ea7cl._version = 0.8;
+Plugins.dw_perfiles_ea7cl._version = 0.9;
 Plugins.dw_perfiles_ea7cl.no_css = true;
 
 (function (P) {
@@ -37,6 +37,7 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 	var TRAS_CARGA = 11000;      // ms tras cargar la página antes de abrir la conexión oculta
 	var CON_SENAL = 1500;        // ms con señal para saltar (como rig_skin)
 	var SIN_SENAL = 4000;        // ms sin señal para volver
+	var TRAS_CAMBIO = 10500;     // ms tras un cambio de perfil antes de reabrir la conexión oculta
 	var TIEMPO_SALTO = 20000;    // ms máximos para completar un salto
 
 	var cargada = Date.now();
@@ -44,7 +45,7 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 
 	// estado: 'apagado', 'preparando', 'casa' (vigilando), 'saltando', 'fuera', 'volviendo'
 	var estado = 'apagado';
-	var ws = null, cfg = {}, codec = null, ultimaFft = null;
+	var ws = null, cfg = {}, codec = null, ultimaFft = null, dicho = false, modoDicho = '';
 	var obj = null;              // { freq, mod, key, sdr }
 	var casaKey = null;          // perfil desde el que se vigila
 	var ultimoCambio = 0;        // hora del último cambio de perfil hecho por nosotros
@@ -86,7 +87,7 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 	function abrir() {
 		cerrar();
 		cfg = {};
-		ultimaFft = null;
+		dicho = false;
 		var url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host +
 			location.pathname.replace(/[^\/]*$/, '') + 'ws/';
 		try { ws = new WebSocket(url); } catch (e) { fallo('DW: sin conexión'); return; }
@@ -105,7 +106,28 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 		};
 	}
 	function cerrar() {
+		ultimaFft = null;   // una cascada vieja no vale para vigilar
 		if (ws) { var w = ws; ws = null; try { w.close(); } catch (e) {} }
+	}
+
+	// 0.9: la conexión oculta cuenta como oyente y el LST la ponía en la frecuencia
+	// de inicio del perfil. Se le dice al servidor la frecuencia y el modo que se
+	// vigilan, sin 'start': no demodula ni manda audio.
+	function decirSintonia() {
+		if (dicho || !ws || ws.readyState !== 1 || !cubre(obj.freq)) return;
+		dicho = true;
+		modoDicho = '';
+		var pr = { offset_freq: Math.round(obj.freq - cfg.center_freq) };
+		try {
+			var m = Modes.findByModulation(obj.mod);
+			if (m && m.underlying && m.underlying.length) m = Modes.findByModulation(m.underlying[0]);
+			// solo modos analógicos: los digitales arrancarían programas en el servidor
+			if (m && /^(nfm|am|sam|usb|lsb|cw)$/.test(m.modulation)) {
+				pr.mod = modoDicho = m.modulation;
+				if (m.bandpass) { pr.low_cut = m.bandpass.low_cut; pr.high_cut = m.bandpass.high_cut; }
+			}
+		} catch (e) {}
+		try { ws.send(JSON.stringify({ type: 'dspcontrol', params: pr })); } catch (e) {}
 	}
 
 	function recibir(ev) {
@@ -117,6 +139,7 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 				if (cfg.sdr_id === obj.sdr && cfg.profile_id) {
 					if (estado === 'preparando') comprobarPerfil();
 					else if (estado !== 'apagado' && cfg.sdr_id + '|' + cfg.profile_id !== obj.key) fallo('DW: ese SDR está en otro perfil ahora');
+					if (ws) decirSintonia();
 				}
 			} else if (m.type === 'backoff') {
 				fallo(m.reason === 'Demasiados clientes' ? 'DW: no queda plaza de oyente' : 'DW: el servidor no deja vigilar');
@@ -434,7 +457,7 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 		}
 		if (estado === 'apagado' || estado === 'preparando' || typeof UI === 'undefined') return;
 		// sin cascada prestada ni propia: hace falta la conexión oculta
-		if (!ws && !fuente() && ahora - cargada >= TRAS_CARGA) abrir();
+		if (!ws && !fuente() && ahora - cargada >= TRAS_CARGA && ahora - ultimoCambio >= TRAS_CAMBIO) abrir();
 		var nivel = snr(obj.freq);
 		var hay = nivel !== null && nivel >= margen;
 		var nohay = nivel === null || nivel < margen - 3;
@@ -455,6 +478,9 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 			if (llegado(P._destino)) {
 				clearTimeout(plazo);
 				estado = 'fuera';
+				// ya se oye con el receptor propio: la oculta sobra (salía repetida en el
+				// LST y ocupaba plaza). Al volver se abre otra vez, dentro de la pausa de 12 s
+				cerrar();
 				esperado = UI.getFrequency();
 				desde = null;
 				luz();
@@ -623,6 +649,10 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 
 	// para pruebas
 	P._margen = function (db) { if (db > 0) margen = db; return margen; };
+	// lo que vigila la conexión oculta, para que el LST sepa de quién es (listeners 1.8)
+	P._vigila = function () {
+		return ws && dicho && obj ? { profile_key: obj.key, frequency: Math.round(obj.freq), mode_id: modoDicho } : null;
+	};
 	P._estado = function () {
 		return { estado: estado, ultimoCambio: ultimoCambio, margen: margen, obj: obj, cfg: { sdr_id: cfg.sdr_id, profile_id: cfg.profile_id, center_freq: cfg.center_freq, samp_rate: cfg.samp_rate }, snr: obj ? snr(obj.freq) : null, fuente: obj ? (prestado() ? 'prestada' : (ws ? 'oculta' : 'propia o ninguna')) : null };
 	};

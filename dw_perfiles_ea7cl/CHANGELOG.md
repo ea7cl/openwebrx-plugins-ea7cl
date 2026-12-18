@@ -1,5 +1,11 @@
 # Historial de dw_perfiles_ea7cl
 
+## v0.9 — 18-dic-2026
+- La conexión oculta que vigila el otro VFO cuenta como un oyente más, y en la lista de oyentes (LST) salía con la frecuencia de inicio del perfil. Ahora dice al servidor la frecuencia y el modo que vigila (`dspcontrol` sin `start`: no demodula ni manda audio). Con modos digitales solo dice la frecuencia, para no arrancar decodificadores.
+- Al saltar al otro VFO la conexión oculta se cierra (el oyente salía dos veces y ocupaba una plaza) y se abre otra vez unos 10 s después de volver, dentro de la pausa de 12 s entre cambios de perfil.
+- `_vigila()` da lo que se vigila, para que LST (listeners 1.8) ponga el país y la localidad.
+- Probada en la Pi y en el servidor (normal y SUB del DUAL) e instalada en los dos el 18-12-2026.
+
 ## v0.8 — 18-dic-2026
 - Durante unos 0,3–0,4 s tras cambiar de perfil el receptor aún no está listo y OpenWebRX no hace caso al SQL automático (lo que pulsa la tecla SQL de rig_skin): la pulsación se perdía y había que darle otra vez. Ahora se guarda y se hace en cuanto el receptor está listo (como mucho 3 s).
 - Probada en la Pi y en el servidor e instalada en los dos el 18-12-2026.

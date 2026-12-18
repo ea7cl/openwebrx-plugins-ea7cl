@@ -29,7 +29,7 @@
  * No modifica rig_skin ni profile_jump: se engancha a sus teclas y funciones.
  */
 Plugins.dw_perfiles_ea7cl = Plugins.dw_perfiles_ea7cl || {};
-Plugins.dw_perfiles_ea7cl._version = 0.6;
+Plugins.dw_perfiles_ea7cl._version = 0.8;
 Plugins.dw_perfiles_ea7cl.no_css = true;
 
 (function (P) {
@@ -267,7 +267,7 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 		try { if (window.frameElement && window.frameElement.id === 'drx-sub') return 'drs.ea7_vfo_sql'; } catch (e) {}
 		return 'ea7_vfo_sql';
 	})();
-	var sqlAct = null, sqlPend = null, sqlRe = null, sqlListo = 0;
+	var sqlAct = null, sqlPend = null;
 	function $sql() { return $('#openwebrx-panel-receiver .openwebrx-squelch-slider').first(); }
 	function sqlGuardados() {
 		try { return JSON.parse(localStorage.getItem(SQL_CLAVE)) || {}; } catch (e) { return {}; }
@@ -286,38 +286,81 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 			return !slot || !slot.freq || Math.abs(UI.getFrequency() - slot.freq) <= 1;
 		} catch (e) { return true; }
 	}
+	// 0.7: el SQL guardado solo se pone en el momento del cambio de VFO (y al cargar);
+	// al cambiar de perfil ya entra con el arranque del receptor (collectParams).
+	// Nunca se vuelve a poner más tarde: lo que toque el oyente (barra, tecla SQL de
+	// rig, marca del S-meter, botón automático) manda y se guarda al momento. En la
+	// 0.6 una reposición tardía (a 1,5 y 2,5 s) pisaba lo que el oyente acababa de subir.
 	function vfoSql(ahora) {
 		if (typeof UI === 'undefined' || !$sql().length) return;
 		var act = leer('rig_vfo_active') === 'B' ? 'B' : 'A';
-		// al cargar la página también se repone (el perfil trae su propio SQL)
-		if (sqlAct === null) { sqlAct = act; sqlPend = { vfo: act, t: ahora }; return; }
-		if (act !== sqlAct) {
-			sqlAct = act; sqlPend = { vfo: act, t: ahora }; sqlRe = null;
-			// mismo perfil (no arranca el receptor de nuevo): se pone ya
-			var g0 = sqlGuardados()[act];
-			if (g0 !== undefined && g0 !== null) sqlPoner(g0);
-			return;
-		}
+		if (sqlAct === null || act !== sqlAct) { cambioVfo(act, ahora); return; }
 		if (sqlPend) {
-			if (ahora - sqlPend.t > 20000) { sqlPend = null; sqlListo = ahora + 1500; return; }
-			if (ahora - sqlPend.t < 1500 || !asentado(act)) return;
-			var g = sqlGuardados()[act];
+			if (ahora - sqlPend.t < 20000 && (ahora - sqlPend.t < 1500 || !asentado(act))) return;
 			sqlPend = null;
-			if (g !== undefined && g !== null) {
-				sqlPoner(g);
-				// el servidor puede poner el SQL del perfil un poco después: se mira otra vez
-				sqlRe = { v: g, t: ahora + 2500 };
-			}
-			sqlListo = ahora + 3000;
-			return;
 		}
-		if (sqlRe && ahora >= sqlRe.t) {
-			sqlPoner(sqlRe.v);
-			sqlRe = null;
-			sqlListo = ahora + 1500;
-			return;
-		}
-		if (ahora < sqlListo || sqlRe) return;
+		sqlGuardar(act);
+	}
+	function cambioVfo(act, ahora) {
+		sqlAct = act;
+		sqlPend = null;
+		var g = sqlGuardados()[act];
+		if (typeof g === 'number' && isFinite(g)) sqlPoner(g);
+		// VFO sin SQL guardado: se deja el del perfil; no se guarda nada hasta que
+		// el receptor está quieto en ese VFO (si no, se guardaría el del otro VFO)
+		else sqlPend = { t: ahora || Date.now() };
+	}
+	// rig_skin guarda el VFO activo (LS.save) justo al pulsar A/B, antes de sintonizar:
+	// ahí mismo se pone el SQL de ese VFO, antes de que el oyente pueda tocar nada
+	function engancharVfo() {
+		if (typeof LS === 'undefined' || typeof LS.save !== 'function' || LS.save._dwp) return;
+		var o = LS.save;
+		var f = function (k, v) {
+			var r = o.apply(this, arguments);
+			try {
+				if (k === 'rig_vfo_active' && sqlAct !== null && (v === 'A' || v === 'B') && v !== sqlAct) cambioVfo(v);
+			} catch (e) {}
+			return r;
+		};
+		f._dwp = true;
+		LS.save = f;
+	}
+	// Durante ~0,4 s tras cambiar de perfil el receptor aún no está listo y OpenWebRX
+	// no hace caso al SQL automático (el que pulsa la tecla SQL de rig): la pulsación
+	// se perdía y había que darle otra vez. Se guarda y se hace en cuanto está listo
+	// (y el S-meter ya mide el perfil nuevo), como mucho 3 s después.
+	var autoPend = 0, autoReloj = null;
+	function sqlListo() {
+		try { return !!UI.getDemodulatorPanel().squelchAvailable(); } catch (e) { return true; }
+	}
+	function clicAuto(e) {
+		var t = e.target && e.target.closest && e.target.closest('.openwebrx-squelch-auto');
+		if (!t || !t.closest('#openwebrx-panel-receiver') || e._dwpAuto) return;
+		if (sqlListo()) { autoPend = 0; return; }
+		autoPend = Date.now();
+		var visto = 0;
+		clearInterval(autoReloj);
+		autoReloj = setInterval(function () {
+			var ahora = Date.now();
+			if (!autoPend || ahora - autoPend > 3000) { autoPend = 0; clearInterval(autoReloj); return; }
+			if (!sqlListo()) { visto = 0; return; }
+			if (!visto) { visto = ahora; return; }
+			if (ahora - visto < 300) return;
+			autoPend = 0;
+			clearInterval(autoReloj);
+			var b = document.querySelector('#openwebrx-panel-receiver .openwebrx-squelch-auto');
+			if (!b) return;
+			var ev = new MouseEvent('click', { bubbles: true, cancelable: true });
+			ev._dwpAuto = true;
+			b.dispatchEvent(ev);
+			// la tecla SQL de rig se enciende con el valor nuevo
+			try { $('#openwebrx-panel-receiver .openwebrx-squelch-slider').trigger('input'); } catch (er) {}
+		}, 100);
+	}
+	function sqlGuardar(act) {
+		if (sqlPend || sqlAct === null) return;
+		act = act || (leer('rig_vfo_active') === 'B' ? 'B' : 'A');
+		if (act !== sqlAct) return;
 		var v = parseInt($sql().val(), 10);
 		if (!isFinite(v)) return;
 		var todos = sqlGuardados();
@@ -561,6 +604,18 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 		document.addEventListener('click', clicDw, true);
 		document.addEventListener('click', clicAb, true);
 		try { engancharArranque(); } catch (e) {}
+		try { engancharVfo(); } catch (e) {}
+		// lo que toque el oyente en el SQL se guarda al momento (la tecla SQL de rig y
+		// el botón automático mueven la barra sin avisar: se mira tras cada clic)
+		// al momento (el arranque del receptor lee lo guardado) y otra vez un poco después
+		var guardarYa = function () {
+			try { sqlGuardar(); } catch (e) {}
+			setTimeout(function () { try { sqlGuardar(); } catch (e) {} }, 60);
+		};
+		$(document).on('change input', '.openwebrx-squelch-slider', guardarYa);
+		document.addEventListener('click', guardarYa, false);
+		document.addEventListener('pointerup', guardarYa, false);
+		document.addEventListener('click', clicAuto, true);
 		if (!reloj) reloj = setInterval(tick, 500);
 		window.addEventListener('pagehide', cerrar);
 		return true;

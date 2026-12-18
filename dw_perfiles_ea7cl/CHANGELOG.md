@@ -1,5 +1,14 @@
 # Historial de dw_perfiles_ea7cl
 
+## v0.8 — 18-dic-2026
+- Durante unos 0,3–0,4 s tras cambiar de perfil el receptor aún no está listo y OpenWebRX no hace caso al SQL automático (lo que pulsa la tecla SQL de rig_skin): la pulsación se perdía y había que darle otra vez. Ahora se guarda y se hace en cuanto el receptor está listo (como mucho 3 s).
+- Probada en la Pi y en el servidor e instalada en los dos el 18-12-2026.
+
+## v0.7 — 18-dic-2026
+- Al subir el SQL (barra o tecla SQL de rig) justo después de cambiar de VFO, volvía a −150 y había que repetirlo. Causa: la 0.5/0.6 volvía a poner el SQL guardado a los 1,5 y 2,5 s, y solo guardaba lo que tocaba el oyente cada 0,5 s (la tecla SQL y el botón automático mueven la barra sin aviso).
+- Ahora el SQL del VFO se pone en el mismo instante del cambio de VFO (cuando rig_skin guarda el VFO activo) y nunca más tarde; lo que toca el oyente se guarda al momento.
+- Probada en la Pi (barra y tecla a 0,2–1,2 s tras A/B, MAIN y SUB) e instalada en la Pi y en el servidor el 18-12-2026.
+
 ## v0.6 — 18-dic-2026
 - Sin ruido al cambiar de VFO a otro perfil. En la 0.5 el receptor nuevo arrancaba con el SQL del perfil (−150) y el del VFO llegaba ~1,8 s después (medido: −150 de 0,67 a 2,50 s). Ahora el SQL guardado del VFO entra en los parámetros con los que arranca el receptor (`DemodulatorPanel.collectParams`): no se manda −150.
 - Además, al arrancar el receptor de un perfil el servidor manda ~0,2 s de ruido aunque el SQL esté puesto (su silenciador tarda en cerrarse). Con el SQL cerrado se descartan los primeros 0,4 s de audio tras el arranque (como mucho 3 s; con audio ADPCM no se toca). Con SQL −150 todo suena como siempre.

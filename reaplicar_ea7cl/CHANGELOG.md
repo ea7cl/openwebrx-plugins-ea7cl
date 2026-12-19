@@ -1,5 +1,14 @@
 # Historial de reaplicar_ea7cl
 
+## Caída al salir de Q65, FST4 o FST4W — 19-dic-2026 21:29
+- OpenWebRX se caía (SEGV) y echaba a todos los oyentes cuando alguien salía de Q65 (3 WAV a la vez), FST4 o FST4W
+  (2 WAV). `owrx/audio/chopper.py` original copia los datos una vez por cada WAV; si el oyente cambiaba de modo
+  entre dos copias, csdr ya había borrado esa memoria.
+- Parche nuevo de `chopper.py`: se guarda el lector mientras se usan sus datos y se copian una sola vez.
+- Probado en la Pi con `pruebas/prueba_cambio_modos.py` (6 oyentes): original, 3 caídas de 3 a los 16-30 cambios de
+  modo; arreglado, 1800 cambios sin caer. `pruebas/prueba_wav.py`: los 3 WAV de Q65 idénticos al audio de entrada.
+- Puesto en la Pi (21:11) y en el Ubuntu (21:29, 90 cambios con un oyente). El programa `reaplicar_ea7cl` no cambia.
+
 ## arreglo_cierre unificado — 08-dic-2026 18:45
 - El arreglo de los oyentes fantasma estaba puesto por dos herramientas: la orden `/usr/local/sbin/arreglo_cierre`
   y el parche de `connection.py` de reaplicar. Ahora solo lo pone reaplicar; la orden se movió a la papelera en

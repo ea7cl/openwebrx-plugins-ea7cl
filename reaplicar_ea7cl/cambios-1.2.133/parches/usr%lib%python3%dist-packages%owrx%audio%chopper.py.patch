@@ -1,0 +1,24 @@
+--- /usr/lib/python3/dist-packages/owrx/audio/chopper.py
++++ /usr/lib/python3/dist-packages/owrx/audio/chopper.py
+@@ -61,14 +61,19 @@
+         while self.doRun:
+             data = None
+             try:
+-                data = self.reader.read()
++                # EA7CL: se guarda el lector mientras se usan sus datos y se copian una sola vez;
++                # si el oyente cambiaba de modo entre dos WAV, csdr borraba esa memoria (SEGV)
++                lector = self.reader
++                if lector is not None:
++                    data = lector.read()
+             except ValueError:
+                 pass
+             if data is None:
+                 self.doRun = False
+             else:
++                datos = data.tobytes()
+                 for w in self.writers:
+-                    w.write(data.tobytes())
++                    w.write(datos)
+ 
+         logger.debug("Audio chopper shutting down")
+         self.profile_source.unsubscribe(self)

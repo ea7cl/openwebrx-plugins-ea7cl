@@ -29,7 +29,7 @@
  * No modifica rig_skin ni profile_jump: se engancha a sus teclas y funciones.
  */
 Plugins.dw_perfiles_ea7cl = Plugins.dw_perfiles_ea7cl || {};
-Plugins.dw_perfiles_ea7cl._version = 0.9;
+Plugins.dw_perfiles_ea7cl._version = 1.0;
 Plugins.dw_perfiles_ea7cl.no_css = true;
 
 (function (P) {
@@ -290,7 +290,7 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 		try { if (window.frameElement && window.frameElement.id === 'drx-sub') return 'drs.ea7_vfo_sql'; } catch (e) {}
 		return 'ea7_vfo_sql';
 	})();
-	var sqlAct = null, sqlPend = null;
+	var sqlAct = null, sqlPend = null, sqlBase = null, vuelta = null;
 	function $sql() { return $('#openwebrx-panel-receiver .openwebrx-squelch-slider').first(); }
 	function sqlGuardados() {
 		try { return JSON.parse(localStorage.getItem(SQL_CLAVE)) || {}; } catch (e) { return {}; }
@@ -300,38 +300,52 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 		if (!$s.length || String($s.val()) === String(v)) return;
 		$s.val(v).trigger('input').trigger('change');
 	}
-	// el receptor ya está quieto en el VFO activo (sin cambio de perfil a medias)
-	function asentado(vfo) {
+	// 1.0 (19-12-2026): el SQL se guarda junto con el perfil en que se dejó
+	// ({ v: SQL, k: perfil }). Solo se repone al volver a ese VFO (A/B, DW) o al
+	// recargar la página en ese mismo perfil. En cualquier otro cambio de perfil
+	// (lista, memorias, DX, teclado) manda el SQL del propio perfil, como hace
+	// OpenWebRX. De la 0.6 a la 0.9 el de 144 FM se quedaba puesto en 40 m y la callaba.
+	function sqlDe(act) {
+		var g = sqlGuardados()[act];
+		return g && typeof g === 'object' && isFinite(parseInt(g.v, 10)) ? g : null;
+	}
+	function perfilActual() {
+		try { return String(currentprofile); } catch (e) { return ''; }
+	}
+	// cambio de perfil a medias: la barra del SQL todavía es la del perfil de antes
+	function dePaso() {
 		try {
-			if (Plugins.profile_jump && Plugins.profile_jump.busy) return false;
-			if (Plugins.rig_skin && Plugins.rig_skin._tuning) return false;
-			var slot = JSON.parse(leer(vfo === 'A' ? 'rig_vfo_a' : 'rig_vfo_b'));
-			return !slot || !slot.freq || Math.abs(UI.getFrequency() - slot.freq) <= 1;
+			var s = select(), p = UI.getDemodulatorPanel();
+			if (!s || !s.value || s.value !== perfilActual()) return true;
+			if (p.centerFreqTimeout || !p.getDemodulator()) return true;
+			// al abrir la página: perfil inicial, antes de saltar al recordado
+			var r = Plugins.perfil_recordado;
+			return !!(r && r._dePaso && r._dePaso());
 		} catch (e) { return true; }
 	}
-	// 0.7: el SQL guardado solo se pone en el momento del cambio de VFO (y al cargar);
-	// al cambiar de perfil ya entra con el arranque del receptor (collectParams).
-	// Nunca se vuelve a poner más tarde: lo que toque el oyente (barra, tecla SQL de
-	// rig, marca del S-meter, botón automático) manda y se guarda al momento. En la
-	// 0.6 una reposición tardía (a 1,5 y 2,5 s) pisaba lo que el oyente acababa de subir.
-	function vfoSql(ahora) {
+	// 0.7: nunca se vuelve a poner más tarde: lo que toque el oyente (barra, tecla SQL
+	// de rig, marca del S-meter, botón automático) manda y se guarda al momento.
+	function vfoSql() {
 		if (typeof UI === 'undefined' || !$sql().length) return;
 		var act = leer('rig_vfo_active') === 'B' ? 'B' : 'A';
-		if (sqlAct === null || act !== sqlAct) { cambioVfo(act, ahora); return; }
-		if (sqlPend) {
-			if (ahora - sqlPend.t < 20000 && (ahora - sqlPend.t < 1500 || !asentado(act))) return;
-			sqlPend = null;
-		}
+		if (sqlAct === null) sqlAct = act;
+		else if (act !== sqlAct) { cambioVfo(act); return; }
+		if (!dePaso()) vuelta = null;
 		sqlGuardar(act);
 	}
-	function cambioVfo(act, ahora) {
+	function cambioVfo(act) {
 		sqlAct = act;
-		sqlPend = null;
-		var g = sqlGuardados()[act];
-		if (typeof g === 'number' && isFinite(g)) sqlPoner(g);
-		// VFO sin SQL guardado: se deja el del perfil; no se guarda nada hasta que
-		// el receptor está quieto en ese VFO (si no, se guardaría el del otro VFO)
-		else sqlPend = { t: ahora || Date.now() };
+		vuelta = null;
+		clearTimeout(sqlPend);
+		// rig_skin avisa antes de sintonizar: en cuanto acaba ya se sabe si el otro
+		// VFO está en este perfil (se pone ahora) o en otro (entra con el arranque)
+		sqlPend = setTimeout(function () {
+			sqlPend = null;
+			var g = sqlDe(act), s = select();
+			if (!g || !s) return;
+			if (s.value === perfilActual()) sqlPoner(g.v);
+			else vuelta = { k: s.value, v: g.v };
+		}, 0);
 	}
 	// rig_skin guarda el VFO activo (LS.save) justo al pulsar A/B, antes de sintonizar:
 	// ahí mismo se pone el SQL de ese VFO, antes de que el oyente pueda tocar nada
@@ -386,9 +400,16 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 		if (act !== sqlAct) return;
 		var v = parseInt($sql().val(), 10);
 		if (!isFinite(v)) return;
-		var todos = sqlGuardados();
-		if (todos[act] !== v) {
-			todos[act] = v;
+		if (dePaso()) {
+			// el oyente ha tocado el SQL mientras entra el otro perfil: vale para ese
+			if (sqlBase !== null && v !== sqlBase && select()) vuelta = { k: select().value, v: v };
+			if (sqlBase !== null) sqlBase = v;
+			return;
+		}
+		sqlBase = v;
+		var todos = sqlGuardados(), k = perfilActual(), g = todos[act];
+		if (!g || g.v !== v || g.k !== k) {
+			todos[act] = { v: v, k: k };
 			try { localStorage.setItem(SQL_CLAVE, JSON.stringify(todos)); } catch (e) {}
 		}
 	}
@@ -396,6 +417,7 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 	// 0.6: al cambiar de perfil OpenWebRX arranca el receptor con el SQL del perfil
 	// (-150) y se oía ruido hasta que se reponía el del VFO. Ahora el SQL guardado
 	// del VFO activo entra en los parámetros con los que arranca: no hay hueco.
+	// 1.0: solo si se vuelve a ese VFO o el perfil es el mismo en que se guardó.
 	function engancharArranque() {
 		if (typeof DemodulatorPanel === 'undefined' || !DemodulatorPanel.prototype.collectParams) return false;
 		var orig = DemodulatorPanel.prototype.collectParams;
@@ -404,8 +426,9 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 			var p = orig.apply(this, arguments);
 			try {
 				var act = leer('rig_vfo_active') === 'B' ? 'B' : 'A';
-				var g = sqlGuardados()[act];
-				if (p && typeof g === 'number' && isFinite(g)) p.squelch_level = g;
+				var k = perfilActual(), g = sqlDe(act);
+				if (vuelta && vuelta.k === k) p.squelch_level = vuelta.v;
+				else if (g && g.k === k) p.squelch_level = g.v;
 				// con el SQL cerrado, fuera el golpe de ruido del arranque
 				if (p && p.squelch_level > -150) arranque = { t: Date.now(), primero: 0 };
 			} catch (e) {}
@@ -413,6 +436,14 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 		};
 		nuevo._dwp = true;
 		DemodulatorPanel.prototype.collectParams = nuevo;
+		// la barra se mueve sola al arrancar el receptor: eso no lo ha tocado el oyente
+		var arrancar = DemodulatorPanel.prototype.startDemodulator;
+		DemodulatorPanel.prototype.startDemodulator = function () {
+			var r = arrancar.apply(this, arguments);
+			var v = parseInt($sql().val(), 10);
+			if (sqlBase !== null && isFinite(v)) sqlBase = v;
+			return r;
+		};
 		engancharAudio();
 		return true;
 	}
@@ -449,7 +480,7 @@ Plugins.dw_perfiles_ea7cl.no_css = true;
 	function tick() {
 		marcarVigilado();
 		var s = select(), ahora = Date.now();
-		try { vfoSql(ahora); } catch (e) {}
+		try { vfoSql(); } catch (e) {}
 		// cualquier cambio de perfil (también a mano) cuenta para la pausa antirrobot
 		if (s && s.value !== vistoKey) {
 			if (vistoKey !== null && ahora - ultimoCambio > 1500) ultimoCambio = ahora;

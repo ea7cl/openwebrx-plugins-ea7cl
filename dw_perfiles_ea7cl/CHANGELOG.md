@@ -1,5 +1,12 @@
 # Historial de dw_perfiles_ea7cl
 
+## v1.0 — 19-dic-2026
+- El SQL de un perfil ya no se queda puesto en otro. De la 0.6 a la 0.9 el SQL guardado del VFO entraba en cualquier cambio de perfil: de 144 FM (−50) a 40 m callaba la banda, y de HF a 2 m se quedaba abierto. Ahora se guarda junto con su perfil.
+- Solo se repone al volver a ese VFO (A/B o DW) o al recargar la página en el mismo perfil. En los demás cambios (lista, memorias, DX, teclado) manda el SQL del propio perfil, como hace OpenWebRX.
+- Se mantiene lo de antes: sin ruido al arrancar, y lo que toca el oyente manda, también a mitad de un cambio de perfil.
+- Lo guardado por versiones anteriores (sin perfil) no se usa.
+- Probada en el servidor (normal, SUB del DUAL y salto del DW: 144, 70 cm, 40 m, 20 m y 27 MHz) e instalada en la Pi y en el servidor el 19-12-2026.
+
 ## v0.9 — 18-dic-2026
 - La conexión oculta que vigila el otro VFO cuenta como un oyente más, y en la lista de oyentes (LST) salía con la frecuencia de inicio del perfil. Ahora dice al servidor la frecuencia y el modo que vigila (`dspcontrol` sin `start`: no demodula ni manda audio). Con modos digitales solo dice la frecuencia, para no arrancar decodificadores.
 - Al saltar al otro VFO la conexión oculta se cierra (el oyente salía dos veces y ocupaba una plaza) y se abre otra vez unos 10 s después de volver, dentro de la pausa de 12 s entre cambios de perfil.

@@ -1,5 +1,14 @@
 # Historial de reaplicar_ea7cl
 
+## Aviso repetido a SondeHub — 21-dic-2026 14:27
+- Al decodificar una sonda, OpenWebRX+ mandaba la posición de la estación a SondeHub con cada trama (1 por segundo) en
+  vez de cada 6 horas, y llenaba el registro de errores. En `owrx/reporting/sondehub.py` original falta crear el
+  contador `selfSpotCounter`: fallaba justo antes de apuntar que el aviso ya se había mandado.
+- Parche nuevo de `sondehub.py`: se crea ese contador (`sondehub.self_spots`). Los datos de las sondas no cambian.
+- Probado en la Pi con `pruebas/prueba_sondehub.py ORIGINAL ARREGLADO` (rutas completas; no envía nada a internet):
+  600 tramas con un salto de 6 horas, original 600 avisos y 600 errores; arreglado 2 avisos y 0 errores.
+- Puesto en la Pi (14:25) y en el Ubuntu (14:27), donde se comprobó con una sonda real. El programa `reaplicar_ea7cl` no cambia.
+
 ## Caída al salir de Q65, FST4 o FST4W — 19-dic-2026 21:29
 - OpenWebRX se caía (SEGV) y echaba a todos los oyentes cuando alguien salía de Q65 (3 WAV a la vez), FST4 o FST4W
   (2 WAV). `owrx/audio/chopper.py` original copia los datos una vez por cada WAV; si el oyente cambiaba de modo

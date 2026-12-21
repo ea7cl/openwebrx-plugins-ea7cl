@@ -1,0 +1,13 @@
+--- a/sondehub.py
++++ b/sondehub.py
+@@ -197,6 +197,10 @@
+         metrics.addMetric("sondehub.self_uploads", self.selfUploadCounter)
+         self.selfErrorCounter = CounterMetric()
+         metrics.addMetric("sondehub.self_errors", self.selfErrorCounter)
++        # EA7CL: faltaba este contador; sin el, el aviso de la estacion fallaba al apuntarse
++        # y se mandaba con cada trama (1 por segundo) en vez de cada 6 horas
++        self.selfSpotCounter = CounterMetric()
++        metrics.addMetric("sondehub.self_spots", self.selfSpotCounter)
+         # Subscribe to config changes
+         self.configSub = Config.get().filter(
+             "sondehub_enabled",

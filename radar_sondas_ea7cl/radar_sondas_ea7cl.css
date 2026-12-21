@@ -1,0 +1,15 @@
+/* radar_sondas_ea7cl (EA7CL): radar de radiosondas en la mitad derecha del zoom */
+#ea7-radar { position: absolute; top: 0; right: 0; height: 100%; overflow: hidden;
+	background: #07130f; border-left: 1px solid #2c4a3e; cursor: grab;
+	touch-action: pan-y; user-select: none; -webkit-user-select: none; z-index: 5; }
+#ea7-radar.arrastrando { cursor: grabbing; }
+#ea7-radar .teselas { position: absolute; inset: 0; overflow: hidden;
+	filter: invert(1) hue-rotate(180deg) saturate(.7) brightness(1.35) contrast(1.35); }
+#ea7-radar .teselas img { position: absolute; max-width: none; border: 0; pointer-events: none; }
+#openwebrx-digimode-canvas-container #ea7-radar canvas { position: absolute; top: 0; left: 0;
+	width: 100%; height: 100%; transition: none; will-change: auto; pointer-events: none; }
+#ea7-radar a { position: absolute; bottom: 2px; font: 10px/14px sans-serif; text-decoration: none; }
+#ea7-radar a.hub { right: 4px; bottom: 4px; font-size: 12px; padding: 1px 7px; border: 1px solid #3f7a62; border-radius: 3px;
+	background: rgba(6, 22, 16, .9); color: #c9ffe4; font-weight: bold; }
+#ea7-radar a.hub:hover { background: #17483a; color: #fff; }
+#ea7-radar a.osm { right: 4px; bottom: auto; top: 30px; color: #c3d8cf; font-size: 9px; text-shadow: 0 0 2px #000, 0 0 2px #000; }

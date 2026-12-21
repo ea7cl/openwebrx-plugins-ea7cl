@@ -1,5 +1,15 @@
 # Historial de reaplicar_ea7cl
 
+## Radiosondas RS41 desviadas de frecuencia — 21-dic-2026 17:40
+- OpenWebRX+ lanza `rs41mod` sin corrección de frecuencia: con la sonda a algo más de 1 kHz del centro no salía ninguna
+  trama, aunque llegara fuerte. Parche nuevo de `csdr/module/sonde.py`: se añaden `--lpIQ --ecc3 --dc`, opciones que ya
+  trae el programa (`sonde-decoders` 1.8.1). Las demás sondas (DFM, M10, M20, MTS01) no cambian.
+- Probado en la Pi con dos OpenWebRX+ 1.2.133 a la vez (original y arreglado) y 50 s de una sonda real con ruido añadido.
+  Tramas original → arreglado: centrada 43 → 41; +850 Hz 18 → 42; −650 Hz 31 → 44; +1350 Hz 0 → 42; +2350 Hz 0 → 41;
+  −1650 Hz 0 → 44. En segundo plano, +2350 Hz: 0 → 36. Ninguna posición falsa y ninguna trama en 30 minutos de solo ruido.
+- Solo se ha medido con la grabación de una sonda. Gasta algo más de procesador (del 1,9 % al 2,5 % de un núcleo de la Pi).
+- Puesto en la Pi (17:36) y en el Ubuntu (17:40). El programa `reaplicar_ea7cl` no cambia.
+
 ## Aviso repetido a SondeHub — 21-dic-2026 14:27
 - Al decodificar una sonda, OpenWebRX+ mandaba la posición de la estación a SondeHub con cada trama (1 por segundo) en
   vez de cada 6 horas, y llenaba el registro de errores. En `owrx/reporting/sondehub.py` original falta crear el

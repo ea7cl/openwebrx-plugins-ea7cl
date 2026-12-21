@@ -13,7 +13,7 @@ No guarda lo que ya gestionan `fm_calidad`, `am_calidad` y `estereo_fm`: tienen 
 |---|---|---|
 | `reaplicar_ea7cl` | El programa | `/usr/local/sbin/reaplicar_ea7cl` |
 | `99owrx-reaplicar-ea7cl` | Aviso de apt: tras cada `apt` ejecuta `reaplicar_ea7cl aplicar` | `/etc/apt/apt.conf.d/` |
-| `cambios-1.2.133/parches/` | Los 20 cambios guardados, hechos sobre OpenWebRX+ 1.2.133 (probados en un 1.2.133 limpio) | `/usr/local/share/reaplicar-ea7cl/parches/` |
+| `cambios-1.2.133/parches/` | Los 21 cambios guardados, hechos sobre OpenWebRX+ 1.2.133 (probados en un 1.2.133 limpio) | `/usr/local/share/reaplicar-ea7cl/parches/` |
 | `cambios-1.2.133/copias/` | Archivos que se copian enteros (el fondo `openwebrx-background-cool-blue.webp`) | `/usr/local/share/reaplicar-ea7cl/copias/` |
 | `apt-hora/*.conf` | Adelantan la actualización automática de Ubuntu a las 04:00 (ver abajo) | `/etc/systemd/system/apt-daily*.timer.d/ea7cl-hora.conf` |
 | `propios/sessionstats.py` | Archivo nuevo de estadísticas de sesiones; lo necesita el cambio de `connection.py` | `/usr/lib/python3/dist-packages/owrx/` |

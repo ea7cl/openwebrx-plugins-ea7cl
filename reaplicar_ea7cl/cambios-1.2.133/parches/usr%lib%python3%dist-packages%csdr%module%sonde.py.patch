@@ -1,0 +1,11 @@
+--- a/sonde.py
++++ b/sonde.py
+@@ -17,7 +17,7 @@
+ 
+ class Rs41Module(SondeModule):
+     def __init__(self, sampleRate: int = 48000, jsonOutput: bool = False):
+-        super().__init__("rs41mod", sampleRate, jsonOutput, ["--ptu2"])
++        super().__init__("rs41mod", sampleRate, jsonOutput, ["--ptu2", "--lpIQ", "--ecc3", "--dc"])
+ 
+ 
+ class Dfm9Module(SondeModule):

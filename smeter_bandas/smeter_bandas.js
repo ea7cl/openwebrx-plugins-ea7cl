@@ -27,7 +27,9 @@ Plugins.smeter_bandas.CORRECCION = {
 	// 🟡 3,5 Mhz HAM 80m
 	'f3f4e3d2-12cf-450c-950e-4c9e1fe57fe1|60bbf66b-30e9-47a7-98b0-7e52b9a64688': -55,
 	// 🟡 21 MHz Ham 15m
-	'3f984e89-52f3-4d80-84a4-ed73e3f1fe30|d27dc8fc-1ee8-46ad-969a-8fa117169bed': -59
+	'3f984e89-52f3-4d80-84a4-ed73e3f1fe30|d27dc8fc-1ee8-46ad-969a-8fa117169bed': -59,
+	'6d6c576a-85b5-45b0-a99a-6e8cbc8b11b7|914433c0-2ff9-4bec-ae21-a5fbdd461c38': -23,
+	'48516e33-c789-499a-8bc7-2defff10aeb2|fc13d831-1425-443b-b9f1-e20751ebbcf4': -18
 };
 
 Plugins.smeter_bandas._perfil = function () {

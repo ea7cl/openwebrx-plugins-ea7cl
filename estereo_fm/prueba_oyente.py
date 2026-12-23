@@ -124,15 +124,18 @@ def recibir(s):
     return op, leer_exacto(s, n)
 
 
+ANCHO = {"dab": 800000, "bcfm": 75000}.get(MODO, 5000)      # con ±5 kHz el DAB no engancha
 s = ws_conectar()
 enviar(s, "SERVER DE CLIENT client=openwebrx.js type=receiver")
 enviar(s, json.dumps({"type": "connectionproperties", "params": {"output_rate": 12000, "hd_output_rate": 48000}}))
 enviar(s, json.dumps({"type": "selectprofile", "params": {"profile": PERFIL}}))
 time.sleep(2)
-enviar(s, json.dumps({"type": "dspcontrol", "params": {"mod": MODO, "offset_freq": 0, "low_cut": -5000,
-                                                        "high_cut": 5000, "squelch_level": -150}}))
+enviar(s, json.dumps({"type": "dspcontrol", "params": {"mod": MODO, "offset_freq": 0, "low_cut": -ANCHO,
+                                                        "high_cut": ANCHO, "squelch_level": -150}}))
 enviar(s, json.dumps({"type": "dspcontrol", "action": "start"}))
+SIN_COMPRIMIR = len(sys.argv) > 5 and sys.argv[5] == "none"      # audio_compression = none: PCM de 16 bits L,R,L,R
 dec = Estereo()
+pcm = bytearray()
 L, R, tipos, elegida, fin = [], [], {}, None, time.time() + SEG
 s.settimeout(2)
 while time.time() < fin:
@@ -154,10 +157,14 @@ while time.time() < fin:
             pass
     elif op == 2 and d:
         tipos[d[0]] = tipos.get(d[0], 0) + len(d)
-        if d[0] == 0x06:
+        if d[0] == 0x06 and SIN_COMPRIMIR:
+            pcm += d[1:]
+        elif d[0] == 0x06:
             l, r = dec.decode(d[1:])
             L += l; R += r
 s.close()
+if SIN_COMPRIMIR:
+    q = np.frombuffer(bytes(pcm[: len(pcm) // 4 * 4]), "<i2"); L, R = q[0::2], q[1::2]
 print("bytes por tipo de mensaje:", {hex(k): v for k, v in tipos.items()})
 L, R = np.array(L, float) / 32768, np.array(R, float) / 32768
 print("audio estéreo recibido: %.1f s" % (len(L) / 48000))

@@ -133,3 +133,4 @@ Plugins.load('estereo_fm');   // EA7CL: FM y DAB en estéreo (owrx-estereo)
 Plugins.load('arreglo_modo_digital');   // EA7CL: modo digital nunca como modo base
 Plugins.load('sql_arranque_ea7cl');   // EA7CL: sin soplido de ruido al arrancar con SQL
 Plugins.load('sin_logo_ea7cl');   // EA7CL: sin logo OpenWebRX en la cabecera (volver: ?logo o comentar esta línea)
+Plugins.load('radar_sondas_ea7cl');   // EA7CL: radar de radiosondas en los modos Sonde

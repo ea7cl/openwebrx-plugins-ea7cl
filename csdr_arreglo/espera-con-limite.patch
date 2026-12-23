@@ -1,0 +1,23 @@
+--- a/src/lib/ringbuffer.cpp
++++ b/src/lib/ringbuffer.cpp
+@@ -22,6 +22,7 @@
+ #include "complex.hpp"
+ 
+ #include <sys/mman.h>
++#include <chrono>
+ 
+ using namespace Csdr;
+ 
+@@ -135,7 +136,11 @@
+         throw BufferError("Buffer is not initialized or shutting down, cannot wait()");
+     }
+     std::unique_lock<std::mutex> lk(mutex);
+-    condition.wait(lk);
++    // EA7CL: bounded wait. unblock() may be called after the caller has decided to wait, but
++    // before we get here; that notification is lost, and if nobody writes any more the thread
++    // sleeps forever and AsyncRunner::stop() never returns. All callers re-check their state
++    // in a loop, so waking up early is harmless.
++    condition.wait_for(lk, std::chrono::milliseconds(500));
+ }
+ 
+ template <typename T>

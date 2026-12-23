@@ -1,1 +1,2 @@
+DPkg::Pre-Invoke { "if [ -x /usr/local/sbin/reaplicar_ea7cl ]; then /usr/local/sbin/reaplicar_ea7cl recordar --silencioso || true; fi"; };
 DPkg::Post-Invoke { "if [ -x /usr/local/sbin/reaplicar_ea7cl ]; then /usr/local/sbin/reaplicar_ea7cl aplicar --silencioso || true; fi"; };

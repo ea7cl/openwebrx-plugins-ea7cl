@@ -1,9 +1,10 @@
 #!/bin/bash
-# reaplicar_ea7cl 1.5 (EA7CL) · vuelve a poner tus cambios propios en OpenWebRX+ tras cada actualización.
+# reaplicar_ea7cl 1.6 (EA7CL) · vuelve a poner tus cambios propios en OpenWebRX+ tras cada actualización.
 #
 #   reaplicar_ea7cl guardar   guarda tus cambios actuales (los compara con el paquete original)
 #   reaplicar_ea7cl estado    dice qué cambios están puestos
 #   reaplicar_ea7cl aplicar   pone los que falten (apt lo hace solo tras cada actualización)
+#   reaplicar_ea7cl recordar  guarda la foto propia que esté puesta (apt lo hace solo antes de cada actualización)
 #
 # No guarda lo que ya gestionan fm-calidad, am-calidad y owrx-estereo (tienen su propio aviso de apt).
 # Cambios guardados en /usr/local/share/reaplicar-ea7cl ; registro en /var/log/reaplicar_ea7cl.log
@@ -116,10 +117,26 @@ recorrer() {   # $1 = aplicar | estado
   say "OpenWebRX $VER · $([ $MAL = 0 ] && echo 'todo puesto' || echo 'HAY AVISOS (mira arriba)')"
 }
 
+# Antes de que apt toque nada: si la foto puesta es otra propia (p. ej. la de día del cron), pasa a ser la guardada,
+# y así "aplicar" repone esa y no una fija. La del paquete original nunca se guarda.
+recordar() {
+  local c f
+  for c in "$BASE"/copias/*; do
+    [ -e "$c" ] || continue
+    f="/$(basename "$c" | tr '%' '/')"
+    [ -s "$f" ] || continue
+    cmp -s "$c" "$f" && continue
+    es_original "$f" && continue
+    if cp -p "$f" "$BASE/.recordar.tmp" && mv -f "$BASE/.recordar.tmp" "$c"; then log "guardada la versión puesta ahora de $f"
+    else rm -f "$BASE/.recordar.tmp"; log "ERROR al guardar $f (sigue la copia anterior)"; fi
+  done
+}
+
 case "$ACCION" in
   guardar) guardar ;;
   aplicar) recorrer aplicar ;;
   estado)  recorrer estado ;;
-  *) echo "uso: reaplicar_ea7cl guardar | estado | aplicar" ;;
+  recordar) recordar ;;
+  *) echo "uso: reaplicar_ea7cl guardar | estado | aplicar | recordar" ;;
 esac
 exit 0

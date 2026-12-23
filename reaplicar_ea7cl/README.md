@@ -85,6 +85,8 @@ sudo cp apt-hora/apt-daily-upgrade.timer.conf /etc/systemd/system/apt-daily-upgr
 sudo systemctl daemon-reload && systemctl list-timers apt-daily.timer apt-daily-upgrade.timer
 ```
 
+- **Desde la 1.6**, `apt` guarda la foto que esté puesta justo antes de instalar (`reaplicar_ea7cl recordar`) y es esa la
+  que vuelve, sea la de día o la de noche. Con `dpkg -i` a mano no se ejecuta: vuelve la última guardada.
 - **Desde la 1.5**, una copia completa (la foto) solo se vuelve a poner si `apt` dejó la **original del
   paquete**. Si hay otra foto tuya (la de día o la de noche), se respeta: `estado` dice
   `puesto … (otra versión propia)`. Así, instalar algo con `apt` de día ya no cambia la foto.

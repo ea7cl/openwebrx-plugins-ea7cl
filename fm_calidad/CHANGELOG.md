@@ -1,5 +1,8 @@
 # fm_calidad (fm-calidad) · cambios
 
+## OpenWebRX+ 1.2.134 · 2026-12-23
+- 1.2.134 añadida a las versiones probadas (Pi y Ubuntu). Probado con la FM. El complemento no cambia.
+
 ## 1.4 · 2026-12-03
 - Arreglo de caídas de OpenWebRX (SEGV): si se cerraba la cadena de un oyente mientras se procesaba su audio,
   csdr borraba la memoria que se estaba leyendo y se caía todo el receptor. `pruebas/prueba_segv.py` lo provoca:

@@ -1,5 +1,13 @@
 # Historial de reaplicar_ea7cl
 
+## OpenWebRX+ 1.2.134 y emisora de DAB — 23-dic-2026 09:07
+- Los 21 cambios guardados encajan sin tocarlos en la 1.2.134 (Debian 12 y Ubuntu 22.04). El instalador ya la acepta.
+- Parche nuevo de `htdocs/lib/MetaPanel.js`: en DAB, al actualizarse la lista, la página volvía sola a la primera
+  emisora. Ahora se queda en la elegida. Es el mismo arreglo que el autor hizo después de la 1.2.134 (`2753bcf`).
+- Probado en la Pi (22 cambios): escucha en varios modos, oyentes que entran y salen, DAB real y una noche de vigilancia
+  sin errores nuevos. Puesto en la Pi (01:26) y en el Ubuntu (09:07). El programa `reaplicar_ea7cl` no cambia.
+- Aviso: el fondo guardado en `copias/` es fijo. Si cambias la foto a lo largo del día, tras un `apt` vuelve la guardada.
+
 ## Radiosondas RS41 desviadas de frecuencia — 21-dic-2026 17:40
 - OpenWebRX+ lanza `rs41mod` sin corrección de frecuencia: con la sonda a algo más de 1 kHz del centro no salía ninguna
   trama, aunque llegara fuerte. Parche nuevo de `csdr/module/sonde.py`: se añaden `--lpIQ --ecc3 --dc`, opciones que ya

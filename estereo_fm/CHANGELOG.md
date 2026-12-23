@@ -1,5 +1,8 @@
 # estereo_fm (owrx-estereo) · cambios
 
+## OpenWebRX+ 1.2.134 · 2026-12-23
+- 1.2.134 añadida a las versiones probadas (Pi y Ubuntu). Probado con FM, DAB y DRM en estéreo. El complemento no cambia.
+
 ## 2.4 · 2026-12-04
 - Arreglo del silencio en DAB y DRM cuando OpenWebRX tiene la compresión de audio en **none**: con Dablin
   1.16 el audio ya llega en el formato del oyente, OpenWebRX deja su cadena de audio vacía y no pasa nada.

@@ -1,5 +1,8 @@
 # am_calidad (am-calidad) · cambios
 
+## OpenWebRX+ 1.2.134 · 2026-12-23
+- 1.2.134 añadida a las versiones probadas (Pi y Ubuntu). Probado con la AM. El complemento no cambia.
+
 ## 1.2 · 2026-12-03
 - El mismo arreglo de caídas (SEGV) que fm_calidad 1.4. El sonido no cambia.
 - Instalada en el receptor de EA7CL el 03-12-2026 a las 18:57.

@@ -1,5 +1,8 @@
 # tetra_mejorado (tetra-mejorado) · cambios
 
+## OpenWebRX+ 1.2.134 · 2026-12-23
+- 1.2.134 añadida a las versiones probadas (Pi y Ubuntu). Se instala y arranca bien; sin señal TETRA real durante la prueba. El complemento no cambia.
+
 ## 1.2.132 · 2026-11-30
 - Probado en OpenWebRX+ 1.2.132: añadida a las versiones probadas (sin otros cambios).
 

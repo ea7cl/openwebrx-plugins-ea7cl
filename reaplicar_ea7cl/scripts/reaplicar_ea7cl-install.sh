@@ -25,7 +25,7 @@ done
 command -v patch >/dev/null || { echo "Falta el programa patch: sudo apt install patch" >&2; exit 1; }
 [ -d "$OWRX" ] || { echo "No encuentro OpenWebRX en $OWRX" >&2; exit 1; }
 case "$VER" in
-    1.2.133*) echo "OpenWebRX $VER: se usan los cambios guardados de la $GUARDADOS" ;;
+    1.2.133*|1.2.134*) echo "OpenWebRX $VER: se usan los cambios guardados de la $GUARDADOS" ;;
     *) echo "AVISO: OpenWebRX es la $VER y los cambios guardados son de la $GUARDADOS."
        echo "       Se instalan igual; los que no encajen saldrán como NO ENCAJA y no se tocan." ;;
 esac

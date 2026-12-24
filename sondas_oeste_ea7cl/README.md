@@ -9,7 +9,7 @@ Huelva (RS41, 402,5 MHz) y si hay una en el aire.
 
 - **Gris:** no hay sonda; dice la hora de la próxima.
 - **Ámbar:** sonda en el aire. Dice si aún sube, o si ya está al alcance por distancia y altura.
-- **Verde:** este receptor la está decodificando de verdad (hace menos de 4 minutos).
+- **Verde:** este receptor la está decodificando de verdad, con los mismos datos que el radar. «Hace 2 min» = han dejado de llegar tramas.
 - **Pulsar la línea:** sintoniza la sonda en modo Sonde RS41. No sintoniza sola.
 - **Flecha ▾:** despliega ahí mismo los próximos pases.
 - El perfil cambia de color en la lista; su nombre en los ajustes no se toca. En español y en inglés.

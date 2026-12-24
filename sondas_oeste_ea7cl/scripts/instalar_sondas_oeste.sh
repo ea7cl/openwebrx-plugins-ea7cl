@@ -1,5 +1,5 @@
 #!/bin/bash
-# Instala o quita sondas_oeste 0.4 (EA7CL).
+# Instala o quita sondas_oeste 0.5 (EA7CL).
 #   sudo bash instalar_sondas_oeste.sh          -> instalar
 #   sudo bash instalar_sondas_oeste.sh quitar   -> quitar
 set -e
@@ -343,16 +343,17 @@ if __name__ == '__main__':
 FIN_PY_EA7CL
 cat > "$MIO/sondas_oeste_ea7cl.js" <<'FIN_JS_EA7CL'
 /*
- * sondas_oeste_ea7cl 0.4 (EA7CL) - OpenWebRX+
+ * sondas_oeste_ea7cl 0.5 (EA7CL) - OpenWebRX+
  *
  * Perfil RadioSonda "apagado" cuando no puede llegar ninguna sonda de la zona
  * suroeste de España (Huelva) y una línea bajo la lista de perfiles con la próxima.
  * Al pulsarla sintoniza la sonda que toca; la flecha abre ahí mismo los próximos pases.
  *
  * Lee datos.json, que escribe /usr/local/sbin/sondas_oeste.py en el servidor.
+ * Si esta página está decodificando la sonda, usa esos datos: los mismos que el radar.
  */
 Plugins.sondas_oeste_ea7cl = Plugins.sondas_oeste_ea7cl || {};
-Plugins.sondas_oeste_ea7cl._version = 0.4;
+Plugins.sondas_oeste_ea7cl._version = 0.5;
 Plugins.sondas_oeste_ea7cl.no_css = true;
 
 Plugins.sondas_oeste_ea7cl.init = function () {
@@ -360,7 +361,7 @@ Plugins.sondas_oeste_ea7cl.init = function () {
 	var P = Plugins.sondas_oeste_ea7cl;
 	var PERFIL = /radio\s*sonda/i;        // nombre del perfil que se apaga y se enciende
 	var URL_DATOS = 'static/plugins/receiver/sondas_oeste_ea7cl/datos.json';
-	var datos = null, letrero = null, abierta = false, visto = '';
+	var datos = null, letrero = null, abierta = false, visto = '', propia = null, pedido = 0;
 
 	function ingles() { try { return /en/i.test(localStorage.getItem('ea7_idioma') || ''); } catch (e) { return false; } }
 	function T(es, en) { return ingles() ? en : es; }
@@ -380,13 +381,40 @@ Plugins.sondas_oeste_ea7cl.init = function () {
 	// este receptor la ha decodificado hace menos de 4 minutos
 	function recibe(x) { return !!x.rx && ahora() - ms(x.rx) < 4 * 6e4; }
 
+	// Distancia desde la posición del receptor puesta en OpenWebRX+: la misma cuenta que hace el radar.
+	function km(x) {
+		var r = null, R = Math.PI / 180;
+		try { r = Utils.getReceiverPos(); } catch (e) { }
+		if (!r || !isFinite(r.lat) || !isFinite(r.lon) || !isFinite(x.lat) || !isFinite(x.lon)) return x.km;
+		var h = Math.pow(Math.sin((x.lat - r.lat) * R / 2), 2) +
+			Math.cos(r.lat * R) * Math.cos(x.lat * R) * Math.pow(Math.sin((x.lon - r.lon) * R / 2), 2);
+		return Math.round(12742 * Math.asin(Math.min(1, Math.sqrt(h))));
+	}
+	function altura(x) { return (x.vv < 0 ? '↓' : '↑') + Math.round(x.alt) + ' m'; }
+
+	// Lo que decodifica esta misma página, trama a trama (de aquí saca también sus datos el radar).
+	function llega(m) {
+		if (!m || m.mode !== 'SONDE' || [m.lat, m.lon, m.altitude].some(function (n) { return typeof n !== 'number' || !isFinite(n); }) || (!m.lat && !m.lon)) return;
+		var t = new Date(ahora()).toISOString();
+		propia = { id: String(m.source || 'SONDA'), lat: +m.lat, lon: +m.lon, alt: +m.altitude, vv: +m.vspeed || 0,
+			mhz: m.freq ? m.freq / 1e6 : null, visto: t, rx: t, mia: true };
+	}
+	// Sondas en el aire. La que decodifica esta página manda sobre la misma sonda vista por internet.
+	function vuelos() {
+		var t = ahora(), L = (datos && datos.vuelo || []).filter(function (x) { return t - ms(x.visto) < 7 * 6e4; });
+		if (!propia || !recibe(propia)) return L;
+		var x = L.filter(function (q) { return q.id === propia.id; })[0] || {};
+		return [Object.assign({}, x, propia, { mhz: propia.mhz || x.mhz })].concat(L.filter(function (q) { return q !== x; }));
+	}
+
 	// si: este receptor la está recibiendo · pronto: en el aire, al alcance o no · no: nada posible · sd: sin datos
 	function estado() {
 		var t = ahora();
-		if (!datos || t - ms(datos.hecho) > 15 * 6e4) return { e: 'sd' };
-		var v = (datos.vuelo || []).filter(function (x) { return t - ms(x.visto) < 7 * 6e4; });
+		var v = vuelos();
 		var oye = v.filter(function (x) { return x.oye; })[0];
 		var rec = v.filter(recibe)[0];
+		if (rec && rec.mia) return { e: 'si', v: rec };
+		if (!datos || t - ms(datos.hecho) > 15 * 6e4) return { e: 'sd' };
 		if (rec) return { e: 'si', v: rec };
 		if (oye) return { e: 'pronto', v: oye };
 		var L = (datos.lanz || []).filter(function (l) { return l.desde && l.nivel !== 'dificil'; });
@@ -409,7 +437,8 @@ Plugins.sondas_oeste_ea7cl.init = function () {
 	function textos(s) {
 		if (s.e === 'sd') return [T('Sin datos de sondas', 'No sonde data'), ''];
 		var q = s.v && (s.e === 'si' ? T('Recibiendo', 'Receiving') : T('Al alcance', 'In range'));
-		if (s.v) return ['<b>' + q + '</b> · ' + s.v.km + ' km · ' + (s.v.vv < 0 ? '↓' : '↑') + D(s.v.alt / 1000) + ' km', q.toLowerCase()];
+		var min = s.v && s.e === 'si' ? Math.floor((ahora() - ms(s.v.rx)) / 6e4) : 0;      // sin tramas desde hace 1 minuto o más
+		if (s.v) return ['<b>' + (min ? T('Hace ' + min + ' min', min + ' min ago') : q) + '</b> · ' + km(s.v) + ' km · ' + altura(s.v), q.toLowerCase()];
 		if (s.posible) return ['<b>' + T('Posible sonda', 'Possible sonde') + '</b> · ' + T('hasta ', 'until ') + hora(s.l.hasta), T('posible', 'possible')];
 		if (s.e === 'pronto') return ms(s.l.desde) > ahora() ?
 			['<b>' + T('Subiendo', 'Rising') + '</b> · ' + T('se oirá ', 'expected ') + hora(s.l.desde), hora(s.l.desde)] :
@@ -420,7 +449,7 @@ Plugins.sondas_oeste_ea7cl.init = function () {
 	// frecuencia que toca escuchar: la sonda que se oye o sube; si no, la próxima
 	function toca(s) {
 		var l = s.l || (datos && datos.lanz || [])[0];
-		var x = s.v || (s.e === 'pronto' && l && (datos.vuelo || []).filter(function (q) { return q.sitio === l.sitio && ahora() - ms(q.visto) < 7 * 6e4; })[0]);
+		var x = s.v || (s.e === 'pronto' && l && vuelos().filter(function (q) { return q.sitio === l.sitio; })[0]);
 		return x && x.mhz ? Math.round(x.mhz * 100) / 100 : l ? l.mhz : null;
 	}
 	function sintoniza(mhz) {
@@ -470,13 +499,30 @@ Plugins.sondas_oeste_ea7cl.init = function () {
 		var f = toca(s);
 		var h = '<div class="fila"><button type="button" class="ir" data-mhz="' + (f || '') + '" title="' + T('Sintonizar la sonda', 'Tune to the sonde') + '"><i></i><span>' + tx[0] + '</span>' + (f ? '<em>' + D(f) + '</em>' : '') + '</button>' +
 			'<button type="button" class="ver" aria-expanded="' + abierta + '" title="' + T('Próximos pases', 'Next passes') + '">' + (abierta ? '▴' : '▾') + '</button></div>' + (abierta ? pases() : '');
-		if (h !== visto) { visto = h; letrero.className = s.e; letrero.innerHTML = h; }
+		if (h !== visto) {
+			visto = h;
+			letrero.className = s.e;
+			var n = document.createElement('div');
+			n.innerHTML = h;
+			if (!iguala(letrero, n)) letrero.innerHTML = h;
+		}
+	}
+	// Cambia solo los textos y atributos distintos: así un clic no se pierde si los datos llegan mientras se pulsa.
+	function iguala(a, b) {
+		if (a.childNodes.length !== b.childNodes.length) return false;
+		return Array.prototype.every.call(b.childNodes, function (n, i) {
+			var v = a.childNodes[i];
+			if (v.nodeName !== n.nodeName) return false;
+			if (n.nodeType === 3) { if (v.data !== n.data) v.data = n.data; return true; }
+			Array.prototype.forEach.call(n.attributes, function (t) { if (v.getAttribute(t.name) !== t.value) v.setAttribute(t.name, t.value); });
+			return iguala(v, n);
+		});
 	}
 
 	function pases() {
 		var t = ahora(), h = '<div class="pases">';
-		(datos ? datos.vuelo || [] : []).filter(function (x) { return t - ms(x.visto) < 7 * 6e4; }).forEach(function (x) {
-			h += '<p><a target="_blank" rel="noopener" href="https://sondehub.org/' + encodeURIComponent(x.id) + '">' + limpia(x.id) + '</a> ' + x.km + ' km ' + (x.vv < 0 ? '↓' : '↑') + D(x.alt / 1000) + ' km · <b class="' +
+		vuelos().forEach(function (x) {
+			h += '<p><a target="_blank" rel="noopener" href="https://sondehub.org/' + encodeURIComponent(x.id) + '">' + limpia(x.id) + '</a> ' + km(x) + ' km ' + altura(x) + ' · <b class="' +
 				(recibe(x) ? 'buena' : x.oye ? 'dudosa' : 'dificil') + '">' + (recibe(x) ? T('recibiendo', 'receiving') : x.oye ? T('al alcance', 'in range') : T('fuera de alcance', 'out of reach')) + '</b></p>';
 		});
 		var n = { buena: T('Probable', 'Likely'), dudosa: T('Dudosa', 'Doubtful'), dificil: T('No llega', 'Too far') };
@@ -508,12 +554,23 @@ Plugins.sondas_oeste_ea7cl.init = function () {
 
 	function pide() {
 		if (P._prueba || document.hidden) return;
-		fetch(URL_DATOS + '?t=' + Math.floor(Date.now() / 3e4)).then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+		// con una sonda en el aire, cada 20 s (el servidor los renueva a ese ritmo); si no, cada minuto
+		if (Date.now() - pedido < (datos && (datos.vuelo || []).length ? 15e3 : 55e3)) return;
+		pedido = Date.now();
+		fetch(URL_DATOS + '?t=' + Math.floor(Date.now() / 1e4)).then(function (r) { if (!r.ok) throw r.status; return r.json(); })
 			.then(function (d) { datos = d; pinta(); }).catch(function () { });
 	}
+	if (typeof PacketMessagePanel === 'function') {
+		var original = PacketMessagePanel.prototype.pushMessage;
+		PacketMessagePanel.prototype.pushMessage = function (m) {
+			try { llega(m); } catch (e) { console.error('sondas_oeste_ea7cl', e); }
+			return original.apply(this, arguments);
+		};
+	}
+	P.llega = llega;               // para las pruebas
 	P.pon = function (d, t) { P._prueba = true; datos = d; P._ahora = t || 0; pinta(); };   // para las pruebas
 	document.addEventListener('visibilitychange', pide);
-	setInterval(pide, 60000);
+	setInterval(pide, 20000);
 	setInterval(pinta, 2000);      // por si se cambia de perfil o se rehace la lista
 	pide();
 	pinta();

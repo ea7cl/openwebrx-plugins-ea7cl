@@ -29,7 +29,7 @@ El nombre de cada parche es la ruta del archivo con `%` en lugar de `/`.
 | `htdocs/css/openwebrx.css`, `openwebrx-header.css` | Estilos: capas, colores de la cabecera |
 | `htdocs/openwebrx.js` | Mensajes en español y un arreglo cuando aún no hay cascada |
 | `htdocs/lib/ProgressBar.js`, `UI.js`, `Waterfall.js` | Textos de barras y avisos en español (búfer de audio, batería) |
-| `htdocs/lib/MapMarkers.js` | Mapa: los aviones caducados se quitan del todo (antes quedaban invisibles y tapaban otros iconos) |
+| `htdocs/lib/MapMarkers.js` | Mapa: los aviones caducados se quitan del todo (antes quedaban invisibles y tapaban otros iconos), la zona de clic del avión mide lo mismo que su dibujo y las radiosondas van siempre por encima |
 | `htdocs/robots.txt` | Deja entrar a los buscadores salvo en ajustes y acceso |
 | `htdocs/policy.html` | Política de uso en español, con enlace para reconectar |
 | `htdocs/plugins/receiver/utils/utils.js` | utils de 0xAF en una versión más nueva |

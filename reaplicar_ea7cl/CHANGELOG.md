@@ -1,5 +1,14 @@
 # Historial de reaplicar_ea7cl
 
+## El globo de la sonda, siempre por encima de los aviones — 24-dic-2026 16:47
+- Al pinchar el globo de una radiosonda seguía saliendo a veces la ficha de un avión cercano. En `htdocs/lib/MapMarkers.js`
+  el avión se dibuja a 36 puntos, pero en Leaflet su zona de clic medía 72 y era transparente: tapaba lo que tenía al lado.
+- Tres cambios en el mismo parche: la zona de clic mide lo mismo que el dibujo, las sondas van siempre por encima de los
+  demás iconos y un avión casi borrado (opacidad menor de 0,1) se quita en vez de seguir recibiendo clics.
+- Prueba: pinchar en el centro del globo con un avión alrededor, 8 posiciones y los dos órdenes de llegada. Antes salía el
+  avión en 12 de 16; ahora sale el globo en 16 de 16 (Leaflet, Pi y Ubuntu) y en 12 de 12 con Google Maps (Pi). Visto
+  también con una sonda real que tenía un avión real pegado. Puesto en la Pi y en el Ubuntu sin reiniciar.
+
 ## Aviones caducados que tapaban otros iconos del mapa — 24-dic-2026 02:00
 - En el mapa, un avión caducado perdía el dibujo pero dejaba un hueco invisible que se podía pulsar: al pulsar el globo de
   una radiosonda salía la ficha de un avión de una hora antes. En `htdocs/lib/MapMarkers.js` original, `ageAll` llama a

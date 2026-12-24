@@ -15,3 +15,51 @@
      });
  };
  
+@@ -443,6 +444,12 @@
+     var overlay = this.overlay;
+     if (!div || !overlay) return;
+ 
++    // EA7CL: las sondas van siempre por encima de los demas iconos
++    if (this.mode === 'SONDE') {
++        div.style.zIndex = 1000;
++        if (this._marker) this._marker.setZIndexOffset(100000);
++    }
++
+     if (this.symbol) {
+         var tableId = this.symbol.table === '/' ? 0 : 1;
+         div.style.background = 'url(aprs-symbols/aprs-symbols-24-' + tableId + '@2x.png)';
+@@ -727,6 +734,15 @@
+     this.age(new Date().getTime() - update.lastseen);
+ };
+ 
++// EA7CL: un avion casi invisible (opacidad menor de 0.1) se quita, para que no reciba clics
++AircraftMarker.prototype.age = function(age) {
++    if (Utils.getOpacityScale(age) < 0.1) {
++        this.setMap();
++        return false;
++    }
++    return Marker.prototype.age.call(this, age);
++};
++
+ AircraftMarker.prototype.draw = function() {
+     var div = this.div;
+     var overlay = this.overlay;
+@@ -781,6 +797,8 @@
+     div.style.cursor = 'pointer';
+     div.style.width = '72px';
+     div.style.height = '72px';
++    // EA7CL: centrar el dibujo en su zona de clic (Google lo recoloca en place)
++    div.style.left = div.style.top = (-36 * (1 - this.scale)) + 'px';
+ 
+     var overlay = this.overlay = document.createElement('div');
+     overlay.style.width = '72px';
+@@ -799,7 +817,8 @@
+ };
+ 
+ AircraftMarker.prototype.getSize = function() {
+-    return [72, 72];
++    // EA7CL: zona de clic igual al dibujo (antes 72x72, tapaba a los vecinos)
++    return [72 * this.scale, 72 * this.scale];
+ };
+ 
+ AircraftMarker.prototype.getInfoHTML = function(name, receiverMarker = null) {

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-# sondas_oeste 0.2 (EA7CL) - Aviso de radiosondas de la zona suroeste de Espana.
+# sondas_oeste 0.4 (EA7CL) - Aviso de radiosondas de la zona suroeste de Espana.
 # Cron lo lanza cada minuto. Fuera de horario solo escribe el horario tipico, sin
 # usar internet. En horario de vuelo se queda abierto con UNA conexion al canal en
 # directo de SondeHub (MQTT) y sigue a la sonda y a su trayectoria prevista.
+# Tambien escucha el MQTT local de OpenWebRX+ para saber si este receptor la recibe.
 # Normas de SondeHub: no consultar la API a menudo. Aqui, una vez por lanzamiento.
 # Necesita python3-paho-mqtt (OpenWebRX+ ya lo usa).
 import fcntl, json, math, os, sys, threading, time, urllib.request, uuid
@@ -24,6 +25,7 @@ DESTINO = '/usr/lib/python3/dist-packages/htdocs/plugins/receiver/sondas_oeste_e
 CACHE = '/var/lib/sondas_oeste/cache.json'
 API = 'https://api.v2.sondehub.org/sondes?lat=37.2&lon=-7.4&distance=400000&last=600'
 CANAL = 'ws-reader.v2.sondehub.org'
+OWRX = '/var/lib/openwebrx/settings.json'  # de aqui salen los datos del MQTT local
 # -----------------------------------------
 
 
@@ -127,7 +129,8 @@ def guarda(ruta, d):
 
 def escribe(c, ahora):
     guarda(CACHE, c)
-    guarda(DESTINO, {'hecho': iso(ahora), 'vuelo_ok': c.get('vuelo_ok'), 'vuelo': c.get('vuelo', []), 'lanz': c['lanz']})
+    guarda(DESTINO, {'hecho': iso(ahora), 'vuelo_ok': c.get('vuelo_ok'), 'radio': c.get('radio', False),
+                     'vuelo': c.get('vuelo', []), 'lanz': c['lanz']})
 
 
 class Vuelo:
@@ -137,7 +140,9 @@ class Vuelo:
         import paho.mqtt.client as mqtt
         self.c, self.l = c, l
         self.cerrojo, self.unido = threading.Lock(), False
-        self.sondas = {}      # numero de serie -> ficha
+        self.sondas = {f['id']: f for f in c.get('vuelo', [])}   # numero de serie -> ficha; al reiniciar sigue con ellas
+        self.recibida = {}    # numero de serie -> ultima vez que la decodifico este receptor
+        self.radio_unida, self.r = False, None
         self.sabe = c.get('consulta') == l['lanza'] and c.get('consulta_ok', False)
         self.m = mqtt.Client('sondas_oeste-' + uuid.uuid4().hex[:12], transport='websockets')
         self.m.ws_set_options(path='/')
@@ -146,6 +151,48 @@ class Vuelo:
         self.m.on_connect, self.m.on_disconnect, self.m.on_message = self.al_unir, self.al_cortar, self.al_llegar
         self.m.connect_async(CANAL, 443, 25)     # el canal corta a los 60 s sin trafico
         self.m.loop_start()
+        self.abre_radio(mqtt)
+
+    def abre_radio(self, mqtt):
+        """MQTT local de OpenWebRX+. Si no esta activado, el aviso nunca dira que se recibe."""
+        try:
+            with open(OWRX, encoding='utf-8') as f:
+                a = json.load(f)
+            if not a.get('mqtt_enabled'):
+                return
+            sitio, _, puerto = str(a.get('mqtt_host') or 'localhost').partition(':')
+            self.tema = (a.get('mqtt_topic') or 'openwebrx') + '/SONDE'
+            self.r = mqtt.Client('sondas_oeste-radio-' + uuid.uuid4().hex[:8])
+            if a.get('mqtt_user') and a.get('mqtt_password'):
+                self.r.username_pw_set(a['mqtt_user'], a['mqtt_password'])
+            if a.get('mqtt_use_ssl'):
+                self.r.tls_set()
+            self.r.reconnect_delay_set(10, 300)
+            self.r.on_connect, self.r.on_disconnect, self.r.on_message = self.radio_une, self.radio_corta, self.al_recibir
+            self.r.connect_async(sitio, int(puerto or (8883 if a.get('mqtt_use_ssl') else 1883)), 60)
+            self.r.loop_start()
+        except (OSError, ValueError, AttributeError) as x:
+            print('radio', repr(x), file=sys.stderr)
+
+    def radio_une(self, r, _u, _f, rc):
+        self.radio_unida = rc == 0
+        if self.radio_unida:
+            r.subscribe(self.tema)
+
+    def radio_corta(self, *_):
+        self.radio_unida = False
+
+    def al_recibir(self, _r, _u, msg):
+        """OpenWebRX+ ha decodificado una sonda."""
+        try:
+            d = json.loads(msg.payload)
+            serie, ya = str(d['source']), iso(utc())
+            with self.cerrojo:
+                self.recibida[serie] = ya
+            self.apunta({'serial': serie, 'lat': d.get('lat'), 'lon': d.get('lon'), 'alt': d.get('altitude'), 'datetime': ya,
+                         'vel_v': d.get('vspeed'), 'type': d.get('device'), 'frequency': (d.get('freq') or 0) / 1e6})
+        except (KeyError, TypeError, ValueError, AttributeError) as x:
+            print('radio', repr(x), file=sys.stderr)
 
     def al_unir(self, m, _u, _f, rc):
         self.unido = rc == 0
@@ -196,7 +243,7 @@ class Vuelo:
         self.c['consulta'], self.c['consulta_ok'] = self.l['lanza'], False
         guarda(CACHE, self.c)        # antes de preguntar: si algo falla no se repite
         try:
-            r = urllib.request.Request(API, headers={'User-Agent': 'sondas_oeste/0.2 (OpenWebRX+ plugin)'})
+            r = urllib.request.Request(API, headers={'User-Agent': 'sondas_oeste/0.4 (OpenWebRX+ plugin)'})
             with urllib.request.urlopen(r, timeout=20) as f:
                 for x in json.load(f).values():
                     self.apunta(x)
@@ -209,8 +256,9 @@ class Vuelo:
         if ahora >= t + timedelta(minutes=CONSULTA) and self.c.get('consulta') != self.l['lanza']:
             self.consulta_unica()
         with self.cerrojo:
-            v = [f for f in self.sondas.values()
-                 if (ahora - lee_iso(f['visto'])).total_seconds() <= 420 and (f['sitio'] or f['oye'])]
+            v = [dict(f, rx=self.recibida.get(f['id'])) for f in self.sondas.values()
+                 if (ahora - lee_iso(f['visto'])).total_seconds() <= 420 and (f['sitio'] or f['oye'] or f['id'] in self.recibida)]
+            self.c['radio'] = self.radio_unida
             self.c['vuelo'] = sorted(v, key=lambda f: f['km'])
             # sin conexion o sin haber podido mirar, la web se fia del horario tipico
             if self.unido and (self.sabe or v):
@@ -224,6 +272,9 @@ class Vuelo:
     def cierra(self):
         self.m.disconnect()
         self.m.loop_stop()
+        if self.r:
+            self.r.disconnect()
+            self.r.loop_stop()
 
 
 def main():
@@ -244,7 +295,8 @@ def main():
     except (OSError, ValueError):
         c = {}
     ahora = utc()
-    c['lanz'], c['vuelo'] = lanzamientos(ahora, c.get('lanz', [])), []
+    c['lanz'] = lanzamientos(ahora, c.get('lanz', []))
+    c['vuelo'] = [f for f in c.get('vuelo', []) if (ahora - lee_iso(f['visto'])).total_seconds() <= 420]
     escribe(c, ahora)
     if '--ya' in sys.argv:
         for l in c['lanz']:

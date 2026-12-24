@@ -1,5 +1,5 @@
 /*
- * sondas_oeste_ea7cl 0.3 (EA7CL) - OpenWebRX+
+ * sondas_oeste_ea7cl 0.4 (EA7CL) - OpenWebRX+
  *
  * Perfil RadioSonda "apagado" cuando no puede llegar ninguna sonda de la zona
  * suroeste de España (Huelva) y una línea bajo la lista de perfiles con la próxima.
@@ -8,7 +8,7 @@
  * Lee datos.json, que escribe /usr/local/sbin/sondas_oeste.py en el servidor.
  */
 Plugins.sondas_oeste_ea7cl = Plugins.sondas_oeste_ea7cl || {};
-Plugins.sondas_oeste_ea7cl._version = 0.3;
+Plugins.sondas_oeste_ea7cl._version = 0.4;
 Plugins.sondas_oeste_ea7cl.no_css = true;
 
 Plugins.sondas_oeste_ea7cl.init = function () {
@@ -33,13 +33,18 @@ Plugins.sondas_oeste_ea7cl.init = function () {
 	function D(n) { var s = n.toFixed(1); return ingles() ? s : s.replace('.', ','); }
 	function limpia(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 
-	// si: se puede oír ahora · pronto: en el aire, aún baja · no: nada posible · sd: sin datos
+	// este receptor la ha decodificado hace menos de 4 minutos
+	function recibe(x) { return !!x.rx && ahora() - ms(x.rx) < 4 * 6e4; }
+
+	// si: este receptor la está recibiendo · pronto: en el aire, al alcance o no · no: nada posible · sd: sin datos
 	function estado() {
 		var t = ahora();
 		if (!datos || t - ms(datos.hecho) > 15 * 6e4) return { e: 'sd' };
 		var v = (datos.vuelo || []).filter(function (x) { return t - ms(x.visto) < 7 * 6e4; });
 		var oye = v.filter(function (x) { return x.oye; })[0];
-		if (oye) return { e: 'si', v: oye };
+		var rec = v.filter(recibe)[0];
+		if (rec) return { e: 'si', v: rec };
+		if (oye) return { e: 'pronto', v: oye };
 		var L = (datos.lanz || []).filter(function (l) { return l.desde && l.nivel !== 'dificil'; });
 		var dentro = L.filter(function (l) { return t >= ms(l.desde) && t <= ms(l.hasta); })[0];
 		var sube = L.filter(function (l) { return t >= ms(l.lanza) && t < ms(l.desde); })[0];
@@ -50,7 +55,7 @@ Plugins.sondas_oeste_ea7cl.init = function () {
 			var fresco = t - ms(datos.vuelo_ok) < 5 * 6e4;
 			var x = v.filter(function (q) { return q.sitio === l.sitio; })[0];
 			if (x) { if (!(x.vv < 0)) return { e: 'pronto', l: l }; }              // sube, aún baja o lejos
-			else if (!fresco || t - ms(l.lanza) < 35 * 6e4) return { e: dentro ? 'si' : 'pronto', l: l };
+			else if (!fresco || t - ms(l.lanza) < 35 * 6e4) return { e: 'pronto', l: l, posible: !!dentro };
 			// aquí: ya cayendo sin alcance, o no se ha soltado
 		}
 		return { e: 'no', l: prox };
@@ -59,8 +64,9 @@ Plugins.sondas_oeste_ea7cl.init = function () {
 	// [texto de la línea, etiqueta junto al nombre del perfil]
 	function textos(s) {
 		if (s.e === 'sd') return [T('Sin datos de sondas', 'No sonde data'), ''];
-		if (s.v) return ['<b>' + T('En el aire', 'In the air') + '</b> · ' + s.v.km + ' km · ' + (s.v.vv < 0 ? '↓' : '↑') + D(s.v.alt / 1000) + ' km', T('en el aire', 'live')];
-		if (s.e === 'si') return ['<b>' + T('Posible sonda', 'Possible sonde') + '</b> · ' + T('hasta ', 'until ') + hora(s.l.hasta), T('posible', 'possible')];
+		var q = s.v && (s.e === 'si' ? T('Recibiendo', 'Receiving') : T('Al alcance', 'In range'));
+		if (s.v) return ['<b>' + q + '</b> · ' + s.v.km + ' km · ' + (s.v.vv < 0 ? '↓' : '↑') + D(s.v.alt / 1000) + ' km', q.toLowerCase()];
+		if (s.posible) return ['<b>' + T('Posible sonda', 'Possible sonde') + '</b> · ' + T('hasta ', 'until ') + hora(s.l.hasta), T('posible', 'possible')];
 		if (s.e === 'pronto') return ms(s.l.desde) > ahora() ?
 			['<b>' + T('Subiendo', 'Rising') + '</b> · ' + T('se oirá ', 'expected ') + hora(s.l.desde), hora(s.l.desde)] :
 			['<b>' + T('Subiendo', 'Rising') + '</b> · ' + T('aún lejos', 'still far'), T('subiendo', 'rising')];
@@ -127,7 +133,7 @@ Plugins.sondas_oeste_ea7cl.init = function () {
 		var t = ahora(), h = '<div class="pases">';
 		(datos ? datos.vuelo || [] : []).filter(function (x) { return t - ms(x.visto) < 7 * 6e4; }).forEach(function (x) {
 			h += '<p><a target="_blank" rel="noopener" href="https://sondehub.org/' + encodeURIComponent(x.id) + '">' + limpia(x.id) + '</a> ' + x.km + ' km ' + (x.vv < 0 ? '↓' : '↑') + D(x.alt / 1000) + ' km · <b class="' +
-				(x.oye ? x.nivel : 'dificil') + '">' + (x.oye ? T('se puede oír', 'audible') : T('fuera de alcance', 'out of reach')) + '</b></p>';
+				(recibe(x) ? 'buena' : x.oye ? 'dudosa' : 'dificil') + '">' + (recibe(x) ? T('recibiendo', 'receiving') : x.oye ? T('al alcance', 'in range') : T('fuera de alcance', 'out of reach')) + '</b></p>';
 		});
 		var n = { buena: T('Probable', 'Likely'), dudosa: T('Dudosa', 'Doubtful'), dificil: T('No llega', 'Too far') };
 		h += '<table><tr><th>' + [T('Sale', 'Launch'), T('Se oiría', 'Audible'), T('Recepción', 'Reception')].join('</th><th>') + '</th></tr>';

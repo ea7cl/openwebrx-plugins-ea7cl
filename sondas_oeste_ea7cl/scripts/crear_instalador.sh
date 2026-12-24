@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.."
 { cat <<'A'
 #!/bin/bash
-# Instala o quita sondas_oeste 0.3 (EA7CL).
+# Instala o quita sondas_oeste 0.4 (EA7CL).
 #   sudo bash instalar_sondas_oeste.sh          -> instalar
 #   sudo bash instalar_sondas_oeste.sh quitar   -> quitar
 set -e

@@ -11,7 +11,7 @@ class Msg:
     def __init__(s,t,p): s.topic,s.payload=t,json.dumps(p).encode()
 def nuevo():
     c={'lanz':m.lanzamientos(R[0],[])};l=next(q for q in c['lanz'] if q['lanza']==m.iso(T))
-    v=m.Vuelo.__new__(m.Vuelo);v.c,v.l,v.cerrojo,v.unido,v.sondas,v.sabe,v.m=c,l,threading.Lock(),True,{},False,M();return v
+    v=m.Vuelo.__new__(m.Vuelo);v.c,v.l,v.cerrojo,v.unido,v.sondas,v.sabe,v.m=c,l,threading.Lock(),True,{},False,M();v.recibida={};v.radio_unida=True;return v
 def pos(a): # minutos -> lat lon alt vv
     return (37.28-.002*a,-6.91+.02*a,20+288*a if a<109 else max(100,31400-700*(a-109)),4.8 if a<109 else -11)
 def tele(a,serie='X1',f=402.5,**k):
@@ -45,6 +45,13 @@ R[0]=T+timedelta(minutes=20);v=nuevo();v.sabe=True;v.c['consulta']=v.l['lanza']
 v.al_llegar(0,0,Msg('sondes-new/L',tele(1,'L',403.4,lat=38.77,lon=-9.13)));v.paso(R[0]);ver('Lisboa no se muestra',v.c['vuelo']==[])
 v.al_llegar(0,0,Msg('sondes-new/O',tele(1,'O',lon=-8)));v.al_llegar(0,0,Msg('prediction/O',{'data':json.dumps([{'time':int(T.timestamp()),'lat':37.3,'lon':-9.5,'alt':3000}])}))
 ver('trayectoria hacia el oeste: no llega',v.l['desde'] is None and v.l['nivel']=='dificil')
+# 3b lo que decodifica este receptor
+R[0]=T+timedelta(minutes=60);v=nuevo();v.sabe=True;v.c['consulta']=v.l['lanza'];v.al_llegar(0,0,Msg('sondes-new/X1',tele(60)))
+v.paso(R[0]);ver('sin recibirla no lo dice',v.c['vuelo'][0]['rx'] is None)
+def radio(**k): d=dict(mode='SONDE',source='X1',lat=37.2,lon=-5.7,altitude=17000,vspeed=5,freq=402500000,device='RS41-SGP');d.update(k);v.al_recibir(0,0,Msg('openwebrx/SONDE',d))
+radio();v.paso(R[0]);f=v.c['vuelo'][0];ver('recibida: lo dice y toma su posicion',f['rx']==m.iso(R[0]) and f['alt']==17000 and f['sitio']=='Huelva' and f['mhz']==402.5)
+v.sondas={};v.recibida={};radio(source='N1');v.paso(R[0]);ver('recibida que SondeHub no ha dicho',[q['id'] for q in v.c['vuelo']]==['N1'] and v.c['vuelo'][0]['rx'])
+radio(source='N1',lat=None);v.al_recibir(0,0,Msg('openwebrx/SONDE',[1]));v.al_recibir(0,0,Msg('openwebrx/SONDE',{}));v.paso(R[0]);ver('mensajes de radio rotos no rompen nada',len(v.c['vuelo'])==1)
 # 4 consulta unica aunque falle
 v=nuevo();n=[0]
 def falla(*a,**k): n[0]+=1;raise OSError('403')

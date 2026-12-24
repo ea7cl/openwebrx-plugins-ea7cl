@@ -5,8 +5,11 @@ Huelva (RS41, 402,5 MHz) y si hay una en el aire.
 
 ![letrero](pruebas/captura-0.3-ubuntu.jpg)
 
-- **Gris:** no hay sonda; dice la hora de la próxima. **Ámbar:** sonda subiendo, aún baja o lejos.
-  **Verde:** al alcance, con distancia y altura.
+(Captura de la 0.3, con el aviso antiguo «En el aire».)
+
+- **Gris:** no hay sonda; dice la hora de la próxima.
+- **Ámbar:** sonda en el aire. Dice si aún sube, o si ya está al alcance por distancia y altura.
+- **Verde:** este receptor la está decodificando de verdad (hace menos de 4 minutos).
 - **Pulsar la línea:** sintoniza la sonda en modo Sonde RS41. No sintoniza sola.
 - **Flecha ▾:** despliega ahí mismo los próximos pases.
 - El perfil cambia de color en la lista; su nombre en los ajustes no se toca. En español y en inglés.
@@ -17,6 +20,8 @@ Huelva (RS41, 402,5 MHz) y si hay una en el aire.
 - Desde 10 minutos antes de la suelta se queda abierto con **una** conexión al canal en directo de SondeHub (MQTT) y sigue
   a la sonda y su trayectoria prevista.
 - Consulta la API de SondeHub **una sola vez por lanzamiento**: piden no hacerlo a menudo. No bajar ese intervalo.
+- Para el verde escucha el MQTT local de OpenWebRX+ (`mqtt_enabled` en sus ajustes). Sin él todo lo demás funciona, pero
+  nunca se pone verde. Con las sondas en segundo plano activadas, vale aunque no haya nadie escuchando.
 
 Las horas son aproximadas: se afinan cuando la sonda está en el aire.
 
@@ -28,8 +33,8 @@ sudo bash ~/instalar_sondas_oeste.sh
 ```
 Quitar: `sudo bash ~/instalar_sondas_oeste.sh quitar`.
 
-Antes de tocar nada guarda `init.js` y los archivos anteriores en `/var/backups/sondas-oeste/FECHA`. No conviene
-reinstalarlo con una sonda en el aire: puede dejar de seguirla hasta el siguiente lanzamiento.
+Antes de tocar nada guarda `init.js` y los archivos anteriores en `/var/backups/sondas-oeste/FECHA`. Se puede
+actualizar con una sonda en el aire: sigue con ella.
 
 Para otro receptor u otra sonda, cambiar los AJUSTES del principio de `sondas_oeste.py` y ejecutar
 `scripts/crear_instalador.sh`.
@@ -37,3 +42,4 @@ Para otro receptor u otra sonda, cambiar los AJUSTES del principio de `sondas_oe
 ## Pruebas
 - `pruebas/simulada.py sondas_oeste.py`: un vuelo inventado, sin internet.
 - `pruebas/real.py`: sigue 45 segundos una sonda real cualquiera.
+- `pruebas/letrero.html`: todos los estados del letrero, en el navegador.

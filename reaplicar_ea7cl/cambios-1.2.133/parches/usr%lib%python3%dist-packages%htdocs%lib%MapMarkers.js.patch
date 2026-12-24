@@ -1,0 +1,17 @@
+--- /usr/lib/python3/dist-packages/htdocs/lib/MapMarkers.js
++++ /usr/lib/python3/dist-packages/htdocs/lib/MapMarkers.js
+@@ -131,11 +131,12 @@
+ MarkerManager.prototype.ageAll = function() {
+     var now = new Date().getTime();
+     var data = this.markers;
++    var self = this;   // EA7CL: dentro de $.each, this es el icono y no se quitaba del mapa
+     $.each(data, function(id, x) {
+         if (x.ttl && now >= x.ttl)
+-            this.remove(id);
++            self.remove(id);
+         else if (x.lastseen && !x.age(now - x.lastseen))
+-            this.remove(id);
++            self.remove(id);
+     });
+ };
+ 

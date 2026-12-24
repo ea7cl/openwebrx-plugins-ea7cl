@@ -1,5 +1,13 @@
 # Historial de reaplicar_ea7cl
 
+## Aviones caducados que tapaban otros iconos del mapa — 24-dic-2026 02:00
+- En el mapa, un avión caducado perdía el dibujo pero dejaba un hueco invisible que se podía pulsar: al pulsar el globo de
+  una radiosonda salía la ficha de un avión de una hora antes. En `htdocs/lib/MapMarkers.js` original, `ageAll` llama a
+  `this.remove(id)` dentro de `$.each`, donde `this` es el icono y no el gestor. Parche nuevo de dos líneas.
+- Probado en la Pi con Leaflet y con Google Maps: el caducado se quita, el vigente sigue, uno que vuelve sale otra vez y
+  la ficha abierta se cierra. En el Ubuntu se quitaron los 13 caducados reales y quedaron los 244 vigentes.
+- Puesto en la Pi (01:58) y en el Ubuntu (01:59), sin reiniciar. El programa `reaplicar_ea7cl` no cambia.
+
 ## 1.6 — 23-dic-2026 11:55
 - La foto de fondo que cambia con el cron ya no se pierde al actualizar OpenWebRX de día. La copia guardada era fija (la de
   noche) y volvía tras cada actualización. Orden nueva `recordar`: apt la ejecuta sola justo antes de instalar

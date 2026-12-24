@@ -13,7 +13,7 @@ No guarda lo que ya gestionan `fm_calidad`, `am_calidad` y `estereo_fm`: tienen 
 |---|---|---|
 | `reaplicar_ea7cl` | El programa | `/usr/local/sbin/reaplicar_ea7cl` |
 | `99owrx-reaplicar-ea7cl` | Aviso de apt: tras cada `apt` ejecuta `reaplicar_ea7cl aplicar` | `/etc/apt/apt.conf.d/` |
-| `cambios-1.2.133/parches/` | Los 22 cambios guardados, hechos sobre OpenWebRX+ 1.2.133 (probados en la 1.2.133 y la 1.2.134) | `/usr/local/share/reaplicar-ea7cl/parches/` |
+| `cambios-1.2.133/parches/` | Los 23 cambios guardados, hechos sobre OpenWebRX+ 1.2.133 (probados en la 1.2.133 y la 1.2.134) | `/usr/local/share/reaplicar-ea7cl/parches/` |
 | `cambios-1.2.133/copias/` | Archivos que se copian enteros (el fondo `openwebrx-background-cool-blue.webp`) | `/usr/local/share/reaplicar-ea7cl/copias/` |
 | `apt-hora/*.conf` | Adelantan la actualización automática de Ubuntu a las 04:00 (ver abajo) | `/etc/systemd/system/apt-daily*.timer.d/ea7cl-hora.conf` |
 | `propios/sessionstats.py` | Archivo nuevo de estadísticas de sesiones; lo necesita el cambio de `connection.py` | `/usr/lib/python3/dist-packages/owrx/` |
@@ -29,6 +29,7 @@ El nombre de cada parche es la ruta del archivo con `%` en lugar de `/`.
 | `htdocs/css/openwebrx.css`, `openwebrx-header.css` | Estilos: capas, colores de la cabecera |
 | `htdocs/openwebrx.js` | Mensajes en español y un arreglo cuando aún no hay cascada |
 | `htdocs/lib/ProgressBar.js`, `UI.js`, `Waterfall.js` | Textos de barras y avisos en español (búfer de audio, batería) |
+| `htdocs/lib/MapMarkers.js` | Mapa: los aviones caducados se quitan del todo (antes quedaban invisibles y tapaban otros iconos) |
 | `htdocs/robots.txt` | Deja entrar a los buscadores salvo en ajustes y acceso |
 | `htdocs/policy.html` | Política de uso en español, con enlace para reconectar |
 | `htdocs/plugins/receiver/utils/utils.js` | utils de 0xAF en una versión más nueva |

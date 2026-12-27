@@ -1,5 +1,14 @@
 # Historial de reaplicar_ea7cl
 
+## Marcadores verdes con nombre — 27-dic-2026 22:13
+- Los marcadores verdes (plan de bandas, los que se escuchan en segundo plano) solo podían mostrar el modo, por ejemplo
+  `SONDE-RS41`. Ahora admiten nombre y descripción. En `bands-r1.json`, en lugar de la frecuencia sola se pone
+  `{"frequency": 402500000, "name": "AEMET Huelva RS-41", "description": "…"}`. Sin nombre, todo sigue igual.
+- Cambio de dos líneas en el parche de `htdocs/openwebrx.js`; no hay que reiniciar. Una frecuencia nueva sí necesita
+  reiniciar OpenWebRX para escucharse en segundo plano.
+- Probado en la Pi: marcadores en verde, al pulsarlos ponen su frecuencia y su modo, y los servicios RS41 y M10 arrancan
+  sin oyentes. Puesto en la Pi y en el Ubuntu.
+
 ## El globo de la sonda, siempre por encima de los aviones — 24-dic-2026 16:47
 - Al pinchar el globo de una radiosonda seguía saliendo a veces la ficha de un avión cercano. En `htdocs/lib/MapMarkers.js`
   el avión se dibuja a 36 puntos, pero en Leaflet su zona de clic medía 72 y era transparente: tapaba lo que tenía al lado.

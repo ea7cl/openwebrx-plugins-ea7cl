@@ -1,5 +1,5 @@
---- /tmp/tmp.slTEp0RNpn/usr/lib/python3/dist-packages/htdocs/openwebrx.js	2026-11-07 04:17:10.000000000 +0100
-+++ /usr/lib/python3/dist-packages/htdocs/openwebrx.js	2026-11-07 13:17:12.640525106 +0100
+--- /usr/lib/python3/dist-packages/htdocs/openwebrx.js
++++ /usr/lib/python3/dist-packages/htdocs/openwebrx.js
 @@ -508,6 +508,7 @@
  }
  
@@ -34,7 +34,17 @@
                          }
                          if ('max_clients' in config)
                              $('#openwebrx-bar-clients').progressbar().setMaxClients(config['max_clients']);
-@@ -1120,7 +1121,7 @@
+@@ -1078,7 +1079,8 @@
+                     case "dial_frequencies":
+                         var as_bookmarks = json['value'].map(function (d) {
+                             return {
+-                                name: d['mode'].toUpperCase(),
++                                name: d['name'] || d['mode'].toUpperCase(), // EA7CL: nombre propio en el marcador verde
++                                description: d['description'],
+                                 modulation: d['mode'],
+                                 frequency: d['frequency'],
+                                 underlying: d['underlying']
+@@ -1120,7 +1122,7 @@
                          Chat.recvMessage(json['name'], json['text'], json['color']);
                          break;
                      case 'backoff':
@@ -43,7 +53,7 @@
                          var $overlay = $('#openwebrx-error-overlay');
                          $overlay.find('.errormessage').text(json['reason']);
                          $overlay.show();
-@@ -1204,7 +1205,7 @@
+@@ -1204,7 +1206,7 @@
  function on_ws_opened() {
      $('#openwebrx-error-overlay').hide();
      ws.send("SERVER DE CLIENT client=openwebrx.js type=receiver");
@@ -52,7 +62,7 @@
      if (!networkSpeedMeasurement) {
          networkSpeedMeasurement = new Measurement();
          networkSpeedMeasurement.report(60000, 1000, function(rate){
-@@ -1245,7 +1246,7 @@
+@@ -1245,7 +1247,7 @@
  var audio_buffer_maximal_length_sec = 1; //actual number of samples are calculated from sample rate
  
  function onAudioStart(apiType){
@@ -61,7 +71,7 @@
  
      hideOverlay();
  
-@@ -1274,7 +1275,7 @@
+@@ -1274,7 +1276,7 @@
          // initial value: 1s
          reconnect_timeout = 1000;
      }
@@ -70,7 +80,7 @@
  
      setTimeout(open_websocket, reconnect_timeout);
  }
-@@ -1301,7 +1302,7 @@
+@@ -1301,7 +1303,7 @@
      var ws_url = href + "ws/";
  
      if (!("WebSocket" in window))

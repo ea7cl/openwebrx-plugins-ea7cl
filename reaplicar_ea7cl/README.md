@@ -27,7 +27,7 @@ El nombre de cada parche es la ruta del archivo con `%` en lugar de `/`.
 | `htdocs/index.html` | Título «SDR MÁLAGA, ESPAÑA», flechas de la cascada (en español) y otros retoques de la página |
 | `htdocs/include/header.include.html` | Cabecera en español («Archivos») y botones propios (web, Telegram, donativos, ayuda) |
 | `htdocs/css/openwebrx.css`, `openwebrx-header.css` | Estilos: capas, colores de la cabecera |
-| `htdocs/openwebrx.js` | Mensajes en español y un arreglo cuando aún no hay cascada |
+| `htdocs/openwebrx.js` | Mensajes en español y un arreglo cuando aún no hay cascada; los marcadores verdes admiten nombre y descripción |
 | `htdocs/lib/ProgressBar.js`, `UI.js`, `Waterfall.js` | Textos de barras y avisos en español (búfer de audio, batería) |
 | `htdocs/lib/MapMarkers.js` | Mapa: los aviones caducados se quitan del todo (antes quedaban invisibles y tapaban otros iconos), la zona de clic del avión mide lo mismo que su dibujo y las radiosondas van siempre por encima |
 | `htdocs/robots.txt` | Deja entrar a los buscadores salvo en ajustes y acceso |

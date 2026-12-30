@@ -2,7 +2,7 @@
 
 ## OpenWebRX+ 1.2.135 · 2026-12-30
 - 1.2.135 añadida a las versiones probadas (Pi y Ubuntu). Probado con FM (con RDS) y DAB reales en estéreo; DRM, con señal simulada. El complemento no cambia.
-- Fallo conocido de OpenWebRX+ (igual en la 1.2.134): al pasar de DAB a BCFM, o al revés, en el mismo receptor no sale audio hasta volver a elegir el modo.
+- Al pasar de DAB a BCFM, o al revés, en el mismo receptor no salía audio: fallo de OpenWebRX+, arreglado en `reaplicar_ea7cl` (`csdr/chain/__init__.py`).
 
 ## OpenWebRX+ 1.2.134 · 2026-12-23
 - 1.2.134 añadida a las versiones probadas (Pi y Ubuntu). Probado con FM, DAB y DRM en estéreo. El complemento no cambia.

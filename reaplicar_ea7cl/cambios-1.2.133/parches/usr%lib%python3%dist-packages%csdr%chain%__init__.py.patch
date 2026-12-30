@@ -1,0 +1,15 @@
+--- /tmp/original/usr/lib/python3/dist-packages/csdr/chain/__init__.py
++++ /usr/lib/python3/dist-packages/csdr/chain/__init__.py
+@@ -61,7 +61,11 @@
+ 
+         if index == 0:
+             if self.reader is not None:
+-                newWorker.setReader(self.reader)
++                try:
++                    newWorker.setReader(self.reader)
++                except ValueError as e:
++                    # EA7CL: sin esto no se conecta la salida y se queda sin audio (DAB <-> BCFM)
++                    error = e
+         else:
+             try:
+                 previousWorker = self.workers[index - 1]

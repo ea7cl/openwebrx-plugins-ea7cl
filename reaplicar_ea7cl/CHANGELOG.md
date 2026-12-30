@@ -1,5 +1,14 @@
 # Historial de reaplicar_ea7cl
 
+## Sin audio al pasar de DAB a FM — 30-dic-2026 12:10
+- Al pasar de DAB a BCFM, o al revés, en el mismo receptor había señal y RDS pero ningún sonido hasta volver a elegir el modo.
+  Es un fallo de OpenWebRX+ (igual en la 1.2.134 y la 1.2.135, con y sin compresión): `Chain.replace()` se salta la conexión de la salida
+  si la pieza nueva no admite el formato de entrada anterior.
+- Nuevo parche de `csdr/chain/__init__.py`. Necesita reiniciar OpenWebRX.
+- `pruebas/prueba_formato.py` lo comprueba sin receptores (0 de 4 casos con audio sin el arreglo, 4 de 4 con él) y
+  `pruebas/prueba_fm_a_dab.py`, con emisoras: FM, DAB y FM con el mismo oyente.
+- Probado en la Pi (también con 300 oyentes que se van de golpe, 0 fantasmas) y, con FM y DAB reales, en el Ubuntu.
+
 ## OpenWebRX+ 1.2.135 y arreglo de la cascada — 30-dic-2026 07:06
 - Los 23 cambios guardados sirven en la 1.2.135 (Debian 12 y Ubuntu 22.04); el de `MetaPanel.js` ya lo trae el autor. El instalador ya la acepta.
 - Nuevo `owrx/websocket.py`: arreglo que el autor hizo después de publicar la 1.2.135 (`fb7bad47` y `d63d2989`). Evita un error si se avisa a la

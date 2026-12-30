@@ -1,5 +1,9 @@
 # estereo_fm (owrx-estereo) · cambios
 
+## OpenWebRX+ 1.2.135 · 2026-12-30
+- 1.2.135 añadida a las versiones probadas (Pi y Ubuntu). Probado con FM (con RDS) y DAB reales en estéreo; DRM, con señal simulada. El complemento no cambia.
+- Fallo conocido de OpenWebRX+ (igual en la 1.2.134): al pasar de DAB a BCFM, o al revés, en el mismo receptor no sale audio hasta volver a elegir el modo.
+
 ## OpenWebRX+ 1.2.134 · 2026-12-23
 - 1.2.134 añadida a las versiones probadas (Pi y Ubuntu). Probado con FM, DAB y DRM en estéreo. El complemento no cambia.
 - `prueba_oyente.py`: pide el ancho correcto en DAB y BCFM, y admite `none` como quinto dato para servidores sin compresión de audio.

@@ -1,5 +1,8 @@
 # am_calidad (am-calidad) · cambios
 
+## OpenWebRX+ 1.2.135 · 2026-12-30
+- 1.2.135 añadida a las versiones probadas (Pi y Ubuntu). El complemento no cambia.
+
 ## OpenWebRX+ 1.2.134 · 2026-12-23
 - 1.2.134 añadida a las versiones probadas (Pi y Ubuntu). Probado con la AM. El complemento no cambia.
 

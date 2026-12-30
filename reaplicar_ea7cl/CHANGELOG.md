@@ -1,5 +1,11 @@
 # Historial de reaplicar_ea7cl
 
+## OpenWebRX+ 1.2.135 y arreglo de la cascada — 30-dic-2026 07:06
+- Los 23 cambios guardados sirven en la 1.2.135 (Debian 12 y Ubuntu 22.04); el de `MetaPanel.js` ya lo trae el autor. El instalador ya la acepta.
+- Nuevo `owrx/websocket.py`: arreglo que el autor hizo después de publicar la 1.2.135 (`fb7bad47` y `d63d2989`). Evita un error si se avisa a la
+  conexión de un oyente justo cuando se está cerrando. `pruebas/prueba_carrera.py`: 343 errores en 4000 cierres sin él, 0 con él.
+- Probado en la Pi (900 oyentes que se van de golpe, 0 fantasmas; 7 horas de vigilancia en reposo sin errores) y puesto en el Ubuntu.
+
 ## Marcadores verdes con nombre — 27-dic-2026 22:13
 - Los marcadores verdes (plan de bandas, los que se escuchan en segundo plano) solo podían mostrar el modo, por ejemplo
   `SONDE-RS41`. Ahora admiten nombre y descripción. En `bands-r1.json`, en lugar de la frecuencia sola se pone

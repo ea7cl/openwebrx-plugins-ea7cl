@@ -7,7 +7,7 @@
   - `csdr/chain/__init__.py`: **fallo del arreglo de las 12:10 de aquí abajo**, que dejaba guardado el error. Si lo instalaste, actualiza.
 - Necesita reiniciar OpenWebRX. `pruebas/prueba_retencion.py` lo comprueba sin receptores.
 - Probado en la Pi con la 1.2.135: cambios entre DAB, FM, DRM e ISM y salidas, sin programas abiertos y con audio en FM estéreo y en DAB
-  (grabación real). Puesto en el Ubuntu a las 17:23: audio en DAB real, y Dablin y Dream se cierran. DRM con una emisora real, sin probar.
+  (grabación real). Puesto en el Ubuntu a las 17:23: audio en DAB real, y Dablin y Dream se cierran. DRM con una emisora real (Radio Rumanía, 6110 kHz): con audio, y Dream se cierra al salir (20:46).
 - Archivos: parche nuevo `csdr%chain%drm.py.patch`, ampliados los de `csdr%chain%__init__.py` y `owrx%dsp.py`, y prueba nueva `prueba_retencion.py`.
 
 ## Sin audio al pasar de DAB a FM — 30-dic-2026 12:10

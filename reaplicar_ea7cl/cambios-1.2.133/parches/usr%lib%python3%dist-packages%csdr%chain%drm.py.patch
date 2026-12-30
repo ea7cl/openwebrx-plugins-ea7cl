@@ -1,0 +1,11 @@
+--- a/csdr/chain/drm.py
++++ b/csdr/chain/drm.py
+@@ -55,6 +55,8 @@
+         # Stop all components
+         if self.monitor:
+             self.monitor.stop()
++            # EA7CL: sin esto la cadena y el monitor se retienen el uno al otro y Dream sigue abierto
++            self.monitor.remove_callback(self._onDrmStatus)
+         if self.drmModule:
+             self.drmModule.stop()
+         super().stop()

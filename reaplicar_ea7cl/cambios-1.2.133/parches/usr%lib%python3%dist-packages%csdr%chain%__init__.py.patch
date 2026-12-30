@@ -13,3 +13,16 @@
          else:
              try:
                  previousWorker = self.workers[index - 1]
+@@ -81,7 +85,11 @@
+                 error = e
+ 
+         if error is not None:
+-            raise error
++            try:
++                raise error
++            finally:
++                # EA7CL: sin esto el error retiene al demodulador y su programa (Dream, Dablin) sigue abierto
++                error = None
+ 
+     def append(self, newWorker):
+         previousWorker = None

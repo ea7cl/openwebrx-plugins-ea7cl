@@ -1,5 +1,14 @@
 # Historial de reaplicar_ea7cl
 
+## Dream y Dablin se quedaban abiertos — 30-dic-2026 15:41
+- Al salir de DRM o DAB, su programa (`dream`, `dablin`) podía seguir abierto hasta que Python limpiaba la memoria. Tres causas:
+  - `csdr/chain/drm.py`: la cadena DRM y su monitor de estado se retienen entre sí. Fallo de OpenWebRX+; parche nuevo.
+  - `owrx/dsp.py`: al cerrar la página, la lista de piezas retiene el demodulador. Fallo de OpenWebRX+.
+  - `csdr/chain/__init__.py`: **fallo del arreglo de las 12:10 de aquí abajo**, que dejaba guardado el error. Si lo instalaste, actualiza.
+- Necesita reiniciar OpenWebRX. `pruebas/prueba_retencion.py` lo comprueba sin receptores.
+- Probado en la Pi con la 1.2.135: cambios entre DAB, FM, DRM e ISM y salidas, sin programas abiertos y con audio en FM estéreo y en DAB
+  (grabación real). DRM con una emisora real, sin probar.
+
 ## Sin audio al pasar de DAB a FM — 30-dic-2026 12:10
 - Al pasar de DAB a BCFM, o al revés, en el mismo receptor había señal y RDS pero ningún sonido hasta volver a elegir el modo.
   Es un fallo de OpenWebRX+ (igual en la 1.2.134 y la 1.2.135, con y sin compresión): `Chain.replace()` se salta la conexión de la salida

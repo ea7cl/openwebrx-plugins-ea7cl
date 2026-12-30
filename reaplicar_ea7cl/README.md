@@ -13,7 +13,7 @@ No guarda lo que ya gestionan `fm_calidad`, `am_calidad` y `estereo_fm`: tienen 
 |---|---|---|
 | `reaplicar_ea7cl` | El programa | `/usr/local/sbin/reaplicar_ea7cl` |
 | `99owrx-reaplicar-ea7cl` | Aviso de apt: tras cada `apt` ejecuta `reaplicar_ea7cl aplicar` | `/etc/apt/apt.conf.d/` |
-| `cambios-1.2.133/parches/` | Los 25 cambios guardados, hechos sobre OpenWebRX+ 1.2.133 (probados en la 1.2.133, la 1.2.134 y la 1.2.135) | `/usr/local/share/reaplicar-ea7cl/parches/` |
+| `cambios-1.2.133/parches/` | Los 26 cambios guardados, hechos sobre OpenWebRX+ 1.2.133 (probados en la 1.2.133, la 1.2.134 y la 1.2.135) | `/usr/local/share/reaplicar-ea7cl/parches/` |
 | `cambios-1.2.133/copias/` | Archivos que se copian enteros (el fondo `openwebrx-background-cool-blue.webp`) | `/usr/local/share/reaplicar-ea7cl/copias/` |
 | `apt-hora/*.conf` | Adelantan la actualización automática de Ubuntu a las 04:00 (ver abajo) | `/etc/systemd/system/apt-daily*.timer.d/ea7cl-hora.conf` |
 | `propios/sessionstats.py` | Archivo nuevo de estadísticas de sesiones; lo necesita el cambio de `connection.py` | `/usr/lib/python3/dist-packages/owrx/` |
@@ -37,6 +37,7 @@ El nombre de cada parche es la ruta del archivo con `%` en lugar de `/`.
 | `owrx/controllers/clients.py` | Opción «30 days» al vetar un cliente en /clients |
 | `owrx/modes.py` | Filtros por defecto: FM y AM ±5 kHz, LSB/USB 50-2850 Hz, DMR ±6,5 kHz; modo Meshtastic Narrow |
 | `owrx/dsp.py`, `owrx/service/__init__.py`, `csdr/chain/lora.py` | Demodulador de Meshtastic Narrow (de `meshtastic_narrow`) |
+| `csdr/chain/__init__.py`, `csdr/chain/drm.py`, `owrx/dsp.py` | Sin silencio al pasar de DAB a FM, y Dream y Dablin se cierran al salir de DRM o DAB |
 | `owrx/aprs/direwolf.py` | Silencia la salida de direwolf en el registro |
 
 ## Instalar
@@ -58,7 +59,7 @@ sudo reaplicar_ea7cl estado                      # todo debe salir «puesto»
   y hay que revisarlos a mano; los demás se ponen.
 - El instalador ya no deja carpetas `reaplicar-ea7cl.anterior-*` junto a la buena: lo anterior queda solo en la
   copia de `/var/backups/reaplicar-ea7cl/instalador-FECHA/`.
-- Si quitas `meshtastic_narrow`, borra antes sus tres parches (`dsp.py`, `service%__init__.py`, `lora.py`) y
+- Si quitas `meshtastic_narrow`, borra antes sus tres parches (`dsp.py`, que también lleva el cierre de Dream y Dablin, `service%__init__.py`, `lora.py`) y
   la parte Meshtastic de `modes.py`, o vuelve a guardar con `reaplicar_ea7cl guardar`.
 
 ## Después de cambiar algo a mano

@@ -1,5 +1,14 @@
---- /tmp/tmp.slTEp0RNpn/usr/lib/python3/dist-packages/owrx/dsp.py	2026-11-07 04:17:10.000000000 +0100
-+++ /usr/lib/python3/dist-packages/owrx/dsp.py	2026-11-21 20:42:49.682131802 +0100
+--- /tmp/tmp.abZKkJ3RlL/usr/lib/python3/dist-packages/owrx/dsp.py	2026-12-03 17:12:00.000000000 +0100
++++ /usr/lib/python3/dist-packages/owrx/dsp.py	2026-11-21 20:42:49.000000000 +0100
+@@ -90,6 +90,8 @@
+             self.selector.stop()
+             self.selector = None
+         self.selectorBuffer = None
++        # EA7CL: sin esto, al cerrar la página, la lista retiene al demodulador y su programa (Dream, Dablin) sigue abierto
++        self.workers = []
+ 
+     def _connect(self, w1, w2, buffer: Optional[Buffer] = None) -> None:
+         if w1 is self.selector:
 @@ -813,6 +813,11 @@
          elif mod == "meshtastic":
              from csdr.chain.lora import MeshtasticDemodulator

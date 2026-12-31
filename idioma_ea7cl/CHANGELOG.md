@@ -1,5 +1,12 @@
 # Historial de idioma_ea7cl
 
+## v0.6 — 31-dic-2026
+- El panel del modo ISM (rtl_433) sale con nombres, coma decimal y unidades en español: «Temperatura 13,6 °C», «Viento medio 19,3 km/h», «Dirección del viento 306° (NO)», «Pila: bien».
+- Los datos técnicos (raw, mic, mod, freq1, freq2, noise, msg_type) no se enseñan en español. En inglés salen todos, como en el original.
+- Lluvia de las Davis: su contador (0 a 127) ×0,2 mm por basculada. Para el pluviómetro americano, `DAVIS_MM = 0.254`. No es la lluvia del día.
+- La conversión de °F y mph la hace el servidor: necesita el cambio de `csdr/module/toolbox.py` de reaplicar_ea7cl. Sin él, esos datos salen con su nombre original.
+- Probado en la Pi con una Davis simulada y en el Ubuntu con una Davis Vantage Pro2 real. Instalado en los dos.
+
 ## v0.5 — 18-dic-2026
 - Con la web en inglés (EN), los avisos del DW entre perfiles (dw_perfiles_ea7cl: «DW watching …», «DW off», «DW: no listener slot left»…) y el «OUT OF RANGE: X MHz, no profile» de profile_jump salen en inglés. 18 avisos; en español no cambia nada.
 - Probado en la prueba de la Pi con la página del Ubuntu, normal y DUAL (el SUB sigue al MAIN). Instalado en la Pi y en el servidor el 18-12-2026.

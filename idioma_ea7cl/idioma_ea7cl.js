@@ -22,7 +22,7 @@
  * dirección de la página.
  */
 Plugins.idioma_ea7cl = Plugins.idioma_ea7cl || {};
-Plugins.idioma_ea7cl._version = 0.5;
+Plugins.idioma_ea7cl._version = 0.6;
 Plugins.idioma_ea7cl.no_css = true;
 Plugins.idioma_ea7cl.BOTON = 'arriba';   // elegido por EA7CL el 08-12-2026
 
@@ -380,6 +380,88 @@ Plugins.idioma_ea7cl.REGLAS = [
 
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// 0.6: panel ISM (rtl_433) con nombres y unidades españolas. Solo en español;
+// en inglés el panel queda como el original. El servidor ya convierte a °C,
+// km/h y mm (rtl_433 -C si); aquí se ponen nombre, coma decimal y unidad.
+
+// mm de lluvia por basculada del pluviómetro Davis (0.2 europeo, 0.254 americano)
+Plugins.idioma_ea7cl.DAVIS_MM = 0.2;
+
+// Datos técnicos que no se enseñan. freq1 y freq2 además salen mal: rtl_433
+// no sabe la frecuencia real y supone 433,92 MHz.
+Plugins.idioma_ea7cl.ISM_OCULTOS = ['raw', 'raw_msg', 'mic', 'mod', 'freq1', 'freq2', 'noise', 'msg_type'];
+
+// dato de rtl_433: [nombre, unidad, decimales, factor]
+Plugins.idioma_ea7cl.ISM = {
+	temperature_C: ['Temperatura', '°C', 1],
+	humidity: ['Humedad', '%', 1],
+	moisture: ['Humedad del suelo', '%', 0],
+	wind_avg_km_h: ['Viento medio', 'km/h', 1],
+	wind_max_km_h: ['Racha de viento', 'km/h', 1],
+	wind_avg_m_s: ['Viento medio', 'km/h', 1, 3.6],
+	wind_max_m_s: ['Racha de viento', 'km/h', 1, 3.6],
+	rain_mm: ['Lluvia', 'mm', 1],
+	rain_rate_mm_h: ['Intensidad de lluvia', 'mm/h', 1],
+	pressure_hPa: ['Presión', 'hPa', 1],
+	pressure_kPa: ['Presión', 'kPa', 1],
+	uvi: ['Índice UV', '', 1],
+	light_lux: ['Luz', 'lux', 0],
+	solar_radiation_W_m2: ['Radiación solar', 'W/m²', 0],
+	supercap_V: ['Condensador', 'V', 2],
+	solar_cell_V: ['Célula solar', 'V', 2],
+	battery_V: ['Batería', 'V', 2],
+	rssi: ['Señal', 'dB', 1],
+	snr: ['Señal/ruido', 'dB', 1],
+	channel: ['Canal', '', null]
+};
+
+Plugins.idioma_ea7cl._ismDato = function (msg, clave) {
+	var v = msg[clave], n = Number(v);
+	var esNumero = v !== null && v !== '' && typeof v !== 'boolean' && isFinite(n);
+	var num = function (x, dec) {
+		return x.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+	};
+	if (clave === 'battery_ok' && esNumero) return ['Pila', n >= 1 ? 'bien' : n <= 0 ? 'baja' : num(n * 100, 0) + ' %'];
+	if (clave === 'wind_dir_deg' && esNumero) {
+		var rumbos = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+		return ['Dirección del viento', num(n, 0) + '° (' + rumbos[((Math.round(n / 45) % 8) + 8) % 8] + ')'];
+	}
+	// la Davis solo manda un contador de basculadas (0 a 127 y vuelta a empezar)
+	if (clave === 'rain_count' && esNumero && /^Davis-/.test(msg.model || ''))
+		return ['Contador de lluvia', num(n * this.DAVIS_MM, 1) + ' mm'];
+	var d = Object.prototype.hasOwnProperty.call(this.ISM, clave) ? this.ISM[clave] : null;
+	if (!d) return [clave, v];
+	if (!esNumero || d[2] === null) return [d[0], v];
+	return [d[0], num(n * (d[3] || 1), d[2]) + (d[1] ? ' ' + d[1] : '')];
+};
+
+Plugins.idioma_ea7cl._ismMensaje = function (msg, basicos) {
+	var sale = {};
+	for (var clave in msg) {
+		if (basicos.indexOf(clave) >= 0) { sale[clave] = msg[clave]; continue; }
+		if (this.ISM_OCULTOS.indexOf(clave) >= 0) continue;
+		var d = this._ismDato(msg, clave);
+		// dos datos con el mismo nombre: el segundo conserva el suyo
+		sale[Object.prototype.hasOwnProperty.call(sale, d[0]) ? clave : d[0]] = d[1];
+	}
+	return sale;
+};
+
+Plugins.idioma_ea7cl._engancharIsm = function () {
+	var self = this, P = window.IsmMessagePanel && window.IsmMessagePanel.prototype;
+	if (!P || !P.pushMessage || P._idiomaEa7cl) return;
+	var original = P.pushMessage;
+	P.pushMessage = function (msg) {
+		var m = msg;
+		try {
+			if (self.lang === 'es' && msg && msg.mode === 'ISM') m = self._ismMensaje(msg, this.basicInfo);
+		} catch (e) { m = msg; }
+		return original.call(this, m);
+	};
+	P._idiomaEa7cl = true;
+};
+
 Plugins.idioma_ea7cl._preparar = function () {
 	var es = new Map(), en = new Map();
 	this.PARES.forEach(function (p) {
@@ -571,6 +653,7 @@ Plugins.idioma_ea7cl.init = function () {
 	var self = this;
 	this._preparar();
 	this.lang = this._leer();
+	this._engancharIsm();
 
 	// en inglés, rig_skin_es se queda quieto. Puede cargar después que este
 	// plugin: se le espera hasta 15 s.

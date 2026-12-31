@@ -1,0 +1,11 @@
+--- /usr/lib/python3/dist-packages/csdr/module/toolbox.py
++++ /usr/lib/python3/dist-packages/csdr/module/toolbox.py
+@@ -11,6 +11,8 @@
+             "-M", "time:unix" if jsonOutput else "time:utc",
+             "-F", "json" if jsonOutput else "kv",
+             "-A", "-Y", "autolevel",
++            # EA7CL: unidades métricas (°C, km/h, mm, hPa)
++            "-C", "si",
+         ]
+         pm = Config.get()
+         if pm["ism_report_levels"]:

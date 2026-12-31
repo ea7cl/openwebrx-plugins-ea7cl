@@ -1,6 +1,6 @@
 # idioma_ea7cl — web en español con botón ES/EN (EA7CL)
 
-Plugin de receptor para OpenWebRX+, versión **0.4**. Instalado en el servidor `openwebrx` el 08-dic-2026,
+Plugin de receptor para OpenWebRX+, versión **0.6**. Instalado en el servidor `openwebrx` el 31-dic-2026,
 idéntico al de este repositorio.
 
 ## Qué hace
@@ -17,6 +17,8 @@ idéntico al de este repositorio.
 - Cada oyente tiene su elección, guardada en su navegador (clave `ea7_idioma`). Quien entra por primera
   vez la ve en español.
 - En el doble receptor el SUB sigue al MAIN y no lleva botón.
+- El panel ISM (sensores de rtl_433) lleva nombres y unidades en español. Para que lleguen °C, km/h y mm hace
+  falta el cambio de `csdr/module/toolbox.py` que trae `reaplicar_ea7cl`.
 
 ## Cómo funciona
 

@@ -1,5 +1,11 @@
 # Historial de reaplicar_ea7cl
 
+## Sensores ISM en unidades métricas — 31-dic-2026 21:24
+- Parche nuevo de `csdr/module/toolbox.py`: rtl_433 se lanza con `-C si`, que pasa °F a °C, mph a km/h, pulgadas a mm e inHg a hPa.
+  Cambia también el nombre del dato (`temperature_F` → `temperature_C`), también en MQTT si se usa. Necesita reiniciar OpenWebRX.
+- Los nombres en español los pone idioma_ea7cl 0.6.
+- Probado en la Pi con una Davis simulada y en el Ubuntu con una real, con la 1.2.135.
+
 ## Dream y Dablin se quedaban abiertos — 30-dic-2026 15:41
 - Al salir de DRM o DAB, su programa (`dream`, `dablin`) podía seguir abierto hasta que Python limpiaba la memoria. Tres causas:
   - `csdr/chain/drm.py`: la cadena DRM y su monitor de estado se retienen entre sí. Fallo de OpenWebRX+; parche nuevo.

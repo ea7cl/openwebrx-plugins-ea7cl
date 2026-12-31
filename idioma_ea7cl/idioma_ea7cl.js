@@ -22,7 +22,7 @@
  * dirección de la página.
  */
 Plugins.idioma_ea7cl = Plugins.idioma_ea7cl || {};
-Plugins.idioma_ea7cl._version = 0.6;
+Plugins.idioma_ea7cl._version = 0.7;
 Plugins.idioma_ea7cl.no_css = true;
 Plugins.idioma_ea7cl.BOTON = 'arriba';   // elegido por EA7CL el 08-12-2026
 
@@ -352,6 +352,8 @@ Plugins.idioma_ea7cl.REGLAS = [
 	[[/^(\S+ )?Humidity (.+)$/, '$1Humedad $2'], [/^(\S+ )?Humedad (.+)$/, '$1Humidity $2']],
 	[[/^(\S+ )?Wind (.+)$/, '$1Viento $2'], [/^(\S+ )?Viento (.+)$/, '$1Wind $2']],
 	[[/^(\S+ )?Rain today (.+)$/, '$1Lluvia hoy $2'], [/^(\S+ )?Lluvia hoy (.+)$/, '$1Rain today $2']],
+	[[/^\(year (.+ mm)\)$/, '(año $1)'], [/^\(año (.+ mm)\)$/, '(year $1)']],
+	[[/^(\S+ )?Rain ([\d.,]+ mm)$/, '$1Lluvia $2'], [/^(\S+ )?Lluvia ([\d.,]+ mm)$/, '$1Rain $2']],
 	[[/^\(max (.+) \/ min (.+)\)$/, '(máx $1 / mín $2)'], [/^\(máx (.+) \/ mín (.+)\)$/, '(max $1 / min $2)']],
 	[[/^\(gust (.+) at (.+)\)$/, '(racha $1 a las $2)'], [/^\(racha (.+) a las (.+)\)$/, '(gust $1 at $2)']],
 	// mensajes de conexión (registro)

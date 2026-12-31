@@ -1,5 +1,8 @@
 # Historial de idioma_ea7cl
 
+## v0.7 — 31-dic-2026
+- Lluvia del año de meteo_letrero 0.8 en inglés: «(year 327,2 mm)». Con el letrero quieto, «Lluvia» ya sale como «Rain».
+
 ## v0.6 — 31-dic-2026
 - El panel del modo ISM (rtl_433) sale con nombres, coma decimal y unidades en español: «Temperatura 13,6 °C», «Viento medio 19,3 km/h», «Dirección del viento 306° (NO)», «Pila: bien».
 - Los datos técnicos (raw, mic, mod, freq1, freq2, noise, msg_type) no se enseñan en español. En inglés salen todos, como en el original.

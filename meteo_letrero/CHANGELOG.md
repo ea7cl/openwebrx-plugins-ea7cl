@@ -1,5 +1,10 @@
 # Historial de meteo_letrero
 
+## v0.8 — 31-dic-2026
+- Detrás de la lluvia de hoy sale la del año: «☔ Lluvia hoy 0,0 mm (año 327,2 mm)». `servidor/meteo_copia.py` la lee de la página principal de weewx (fila «Lluvia total este año»). Si no la encuentra, el letrero sale como antes.
+- Con el letrero quieto en una pantalla estrecha no se muestra, igual que las máximas y la racha.
+- Para verlo en inglés hace falta idioma_ea7cl 0.7. Probado en la Pi e instalado también en el Ubuntu.
+
 ## v0.7 — 7-nov-2026
 - Ya no sale en la consola del navegador el error de `resize_scale` ("Cannot read properties
   of undefined (reading 'style')") al abrir el receptor. El letrero pedía recolocar la

@@ -1,13 +1,13 @@
 # meteo_letrero — letrero con el tiempo (EA7CL)
 
-Plugin de receptor para OpenWebRX+, versión **0.6**. Copiado del servidor `openwebrx` el 3-nov-2026,
-idéntico al que está funcionando (comprobado con SHA-256).
+Plugin de receptor para OpenWebRX+, versión **0.8**. Instalado en el servidor `openwebrx` el 31-dic-2026,
+idéntico al que está funcionando.
 
 ## Qué hace
 
 - Letrero a lo ancho de la pantalla, entre la cabecera y la cinta de bandas (no tapa ninguna ventana: la cinta y la
   cascada bajan lo que mide).
-- Muestra el tiempo de la estación Davis Vantage Pro2: los mismos datos del pie de foto de la cámara.
+- Muestra el tiempo de la estación Davis Vantage Pro2: los datos del pie de foto de la cámara y la lluvia del año (página de weewx).
 - Dos formas: en movimiento (de derecha a izquierda, se para con el ratón encima) o quieto y centrado. Cada oyente
   cambia de una a otra pulsando sobre el letrero, y su navegador lo recuerda.
 - Velocidad, alto, letra y lugar se ajustan al principio del plugin (`VELOCIDAD`, `ALTO`, `LETRA`, `LUGAR`).

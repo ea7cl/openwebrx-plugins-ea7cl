@@ -4,14 +4,15 @@
  * Letrero a lo ancho de la pantalla, entre la cabecera y la cinta de bandas
  * (no tapa ninguna ventana: la cinta y la cascada bajan lo que mide).
  * Muestra el tiempo de la estacion Davis Vantage Pro2: los mismos datos del
- * pie de foto de la camara, que el Ubuntu lee cada minuto (datos.json).
+ * pie de foto de la camara, que el Ubuntu lee cada minuto (datos.json), y la
+ * lluvia del año, que saca de la pagina de weewx.
  *
  * Dos formas: en movimiento (de derecha a izquierda, se para con el raton
  * encima) o quieto con los datos centrados. Cada oyente puede cambiar de una
  * a otra pulsando sobre el letrero (su navegador lo recuerda).
  */
 Plugins.meteo_letrero = Plugins.meteo_letrero || {};
-Plugins.meteo_letrero._version = 0.7;
+Plugins.meteo_letrero._version = 0.8;
 Plugins.meteo_letrero.no_css = true;
 
 // --- AJUSTES ---
@@ -58,7 +59,8 @@ Plugins.meteo_letrero._texto = function (d, corto) {
 	if (D(d.viento)) p.push('🌬 ' + (corto ? '' : 'Viento ') + D(d.viento) + ' km/h ' + (d.dir || '') +
 		(extra && D(d.racha) ? ' <span class="ea7m-g">(racha ' + D(d.racha) + (d.racha_hora ? ' a las ' + d.racha_hora : '') + ')</span>' : ''));
 	if (D(d.presion)) p.push('⏲ ' + D(d.presion) + ' hPa');
-	if (D(d.lluvia)) p.push('☔ ' + (corto ? 'Lluvia ' : 'Lluvia hoy ') + D(d.lluvia) + ' mm');
+	if (D(d.lluvia)) p.push('☔ ' + (corto ? 'Lluvia ' : 'Lluvia hoy ') + D(d.lluvia) + ' mm' +
+		(extra && D(d.lluvia_ano) ? ' <span class="ea7m-g">(año ' + D(d.lluvia_ano) + ' mm)</span>' : ''));
 	if (D(d.uv)) p.push('☀ UV ' + D(d.uv));
 	if (!corto) p.push('<span class="ea7m-g">' + this.LUGAR + '</span>');
 	if (fecha || d.hora) p.push('📅 ' + fecha + (d.hora ? ' · 🕒 ' + d.hora : '') +
@@ -101,7 +103,7 @@ Plugins.meteo_letrero._leer = function () {
 	$.ajax({ url: this._base + 'datos.json?t=' + Date.now(), dataType: 'json', cache: false })
 		.done(function (d) {
 			if (!d) return;
-			var nuevo = JSON.stringify(d.texto || d);
+			var nuevo = JSON.stringify([d.texto || d, d.lluvia_ano]);
 			if (nuevo === self._ultimo) return;
 			self._ultimo = nuevo;
 			self._datos = d;

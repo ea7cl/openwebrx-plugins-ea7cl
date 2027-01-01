@@ -32,6 +32,7 @@ Desarrollos para el receptor OpenWebRX+ de EA7CL (Málaga). Cada desarrollo va e
 | [`perfil_recordado/`](perfil_recordado/) | Cada navegador vuelve a su último perfil, frecuencia y modo, también tras un corte. | ver [CHANGELOG](perfil_recordado/CHANGELOG.md) |
 | [`smeter_bandas/`](smeter_bandas/) | Corrige la lectura del S-meter en perfiles que marcan de más (27, 28, 50 MHz…). | ver [CHANGELOG](smeter_bandas/CHANGELOG.md) |
 | [`meteo_letrero/`](meteo_letrero/) | Letrero con el tiempo de la estación Davis, con su tarea de cada minuto. | ver [CHANGELOG](meteo_letrero/CHANGELOG.md) |
+| [`weewx_mapa_ea7cl/`](weewx_mapa_ea7cl/) | Icono de la estación meteorológica en el mapa, con una ventana con todos los datos de weewx. | ver [CHANGELOG](weewx_mapa_ea7cl/CHANGELOG.md) |
 | [`mi_ip/`](mi_ip/) | Tarjeta en la cabecera con la IP, país, ciudad, navegador e idioma del oyente. | ver [CHANGELOG](mi_ip/CHANGELOG.md) |
 | [`banderas_emoji/`](banderas_emoji/) | Banderas emoji en Chrome y Edge de Windows. | ver [CHANGELOG](banderas_emoji/CHANGELOG.md) |
 | [`cabecera_info_ea7cl/`](cabecera_info_ea7cl/) | Pestaña «▼ Info» / «▲ Cerrar» para desplegar la cabecera (antes, una flechita de 12 px). **En prueba, no instalado.** | ver [CHANGELOG](cabecera_info_ea7cl/CHANGELOG.md) |

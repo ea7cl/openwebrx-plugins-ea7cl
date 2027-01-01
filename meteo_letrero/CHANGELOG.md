@@ -1,5 +1,8 @@
 # Historial de meteo_letrero
 
+## Servidor — 01-ene-2027 (el plugin sigue en la 0.8)
+- `servidor/meteo_copia.py` añade a `datos.json` la parte `mas` con 22 datos de la portada de weewx, para el icono del mapa (weewx_mapa_ea7cl). El letrero no cambia.
+
 ## v0.8 — 31-dic-2026
 - Detrás de la lluvia de hoy sale la del año: «☔ Lluvia hoy 0,0 mm (año 327,2 mm)». `servidor/meteo_copia.py` la lee de la página principal de weewx (fila «Lluvia total este año»). Si no la encuentra, el letrero sale como antes.
 - Con el letrero quieto en una pantalla estrecha no se muestra, igual que las máximas y la racha.

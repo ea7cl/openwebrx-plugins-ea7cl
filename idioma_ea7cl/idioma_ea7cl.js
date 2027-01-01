@@ -13,6 +13,8 @@
  *  - en inglés: deshace las traducciones de las páginas (index.html,
  *    openwebrx.js, ProgressBar.js...) y las de rig_skin_es, y desactiva
  *    rig_skin_es mientras dure.
+ *    Lo que los plugins escriben en español está en SOLO_EN, REGLAS_SOLO_EN y
+ *    TROZOS_EN: se pasa al inglés y se recupera tal cual al volver.
  * Solo cambia un texto si coincide entero con la lista: los nombres de los
  * marcadores, perfiles, spots del DX o mensajes del chat no se tocan. Lo que
  * se dibuja dentro de un gráfico (cascada, medidores) no se puede traducir.
@@ -22,7 +24,7 @@
  * dirección de la página.
  */
 Plugins.idioma_ea7cl = Plugins.idioma_ea7cl || {};
-Plugins.idioma_ea7cl._version = 0.7;
+Plugins.idioma_ea7cl._version = 0.8;
 Plugins.idioma_ea7cl.no_css = true;
 Plugins.idioma_ea7cl.BOTON = 'arriba';   // elegido por EA7CL el 08-12-2026
 
@@ -464,6 +466,263 @@ Plugins.idioma_ea7cl._engancharIsm = function () {
 	P._idiomaEa7cl = true;
 };
 
+// ---------------------------------------------------------------------------
+// 0.8: textos que las páginas y los plugins de EA7CL escriben en español y que
+// en inglés se quedaban sin traducir. Van solo de español a inglés: al volver al
+// español cada texto recupera el suyo (se apunta en _vuelta), así que el modo
+// español no cambia en nada.
+Plugins.idioma_ea7cl.SOLO_EN = {
+	// cabecera desplegable (enlaces, tarjeta de conexión, contador)
+	'Versión segura (https)': 'Secure version (https)',
+	'Versión normal (http)': 'Normal version (http)',
+	'Versión doble receptor (DUAL)': 'Dual receiver version (DUAL)',
+	'Web Meteorológica Nueva Málaga🌩': 'Nueva Málaga weather website🌩',
+	'Webcam Online Muelle de Levante': 'Online webcam, Levante pier',
+	'Webcam Online Muelle 1': 'Online webcam, Pier 1',
+	'Webcam Online Muelle': 'Online webcam, pier',
+	'Mapa de receptores activos': 'Map of active receivers',
+	'Tu conexión': 'Your connection',
+	'Consultando tu IP': 'Checking your IP',
+	'IP no disponible': 'IP not available',
+	// MEM
+	'Memorias del receptor': 'Receiver memories',
+	'Mis memorias (MW)': 'My memories (MW)',
+	'Plan de bandas': 'Band plan',
+	'Ver': 'Show',
+	'Otros perfiles': 'Other profiles',
+	'Perfil': 'Profile',
+	'No hay memorias que encajen.': 'No matching memories.',
+	'El SUB todavía no está listo.': 'The SUB is not ready yet.',
+	'Ningún perfil del receptor cubre esta frecuencia': 'No receiver profile covers this frequency',
+	'No se puede: ese perfil es del SDR que usa el otro receptor (le cambiaría la banda).': 'Not possible: that profile belongs to the SDR used by the other receiver (it would change its band).',
+	'Clic derecho: incluir o quitar del escaneo': 'Right-click: include in or remove from the scan',
+	// filtro (FIL, SHIFT) y paso de sintonía
+	'Restaurar de fábrica (este modo)': 'Restore factory setting (this mode)',
+	'Restaurar todos los modos': 'Restore all modes',
+	'Desplazar a la izquierda (50 Hz)': 'Move left (50 Hz)',
+	'Desplazar a la derecha (50 Hz)': 'Move right (50 Hz)',
+	'Anchos fijos (Hz)': 'Fixed widths (Hz)',
+	'Anchos fijos (kHz)': 'Fixed widths (kHz)',
+	'CW: el filtro va centrado en el tono; usa FIL': 'CW: the filter is centred on the tone; use FIL',
+	'Desplazar sin cambiar el ancho (Hz)': 'Move without changing the width (Hz)',
+	'Desplazar sin cambiar el ancho (Hz) · + agudo / − grave': 'Move without changing the width (Hz) · + higher / − lower',
+	'50 Hz (más agudo)': '50 Hz (higher)',
+	'50 Hz (más grave)': '50 Hz (lower)',
+	'50 Hz (hacia arriba)': '50 Hz (up)',
+	'50 Hz (hacia abajo)': '50 Hz (down)',
+	'0  (centro, posición de fábrica)': '0  (centre, factory position)',
+	// estéreo
+	'SIN AUDIO': 'NO AUDIO',
+	'ESTÉREO': 'STEREO',
+	'Aún no llega audio: sin señal, o el decodificador no ha enganchado. Está elegido MONO; pulsa para volver a estéreo.': 'No audio yet: no signal, or the decoder has not locked. MONO is selected; click to go back to stereo.',
+	'Aún no llega audio: sin señal, o el decodificador no ha enganchado. Pulsa para escuchar en mono.': 'No audio yet: no signal, or the decoder has not locked. Click to listen in mono.',
+	'Escuchando en mono porque lo has elegido. Pulsa para volver a estéreo.': 'Listening in mono because you chose it. Click to go back to stereo.',
+	'Se recibe en estéreo (izquierda y derecha distintas). Pulsa para escuchar en mono.': 'Received in stereo (left and right differ). Click to listen in mono.',
+	'La emisora llega en mono (sin piloto estéreo o señal floja). Pulsa para escuchar en mono.': 'The station arrives in mono (no stereo pilot or weak signal). Click to listen in mono.',
+	// satélites y Doppler
+	'se están actualizando las órbitas': 'the orbits are being updated',
+	'actualizando órbitas': 'updating orbits',
+	'órbitas actualizadas': 'orbits updated',
+	'falló la actualización de las órbitas': 'the orbit update failed',
+	'fallo al descargar las órbitas, reintentando': 'orbit download failed, retrying',
+	'cargando órbitas': 'loading orbits',
+	'HAM y WX están desactivados': 'HAM and WX are both off',
+	'Sintoniza solo los satélites que pasan por 2 m': 'Automatically tunes the satellites passing on 2 m',
+	'Cambiando de satélite': 'Changing satellite',
+	'Doppler parado: has cambiado de frecuencia': 'Doppler stopped: you changed the frequency',
+	'Doppler parado: cambio de perfil': 'Doppler stopped: profile change',
+	// spots del DX
+	'Sin spots anunciados desde Europa en esta banda (la última hora)': 'No spots from Europe on this band (last hour)',
+	'Sin spots en esta banda (la última hora)': 'No spots on this band (last hour)',
+	// LST
+	'Sin configurar': 'Not configured',
+	'Conectando': 'Connecting',
+	'Error de conexión': 'Connection error',
+	'El plugin no está configurado.': 'The plugin is not configured.',
+	'Error de conexión. Revisa la consola del navegador.': 'Connection error. Check the browser console.',
+	// panel TETRA
+	'Red:': 'Network:',
+	'Zona (LA):': 'Area (LA):',
+	'Base emite:': 'Base transmits:',
+	'Base oye:': 'Base listens:',
+	'Móvil máx.:': 'Mobile max.:',
+	'Servicio:': 'Service:',
+	'Grupo (GSSI):': 'Group (GSSI):',
+	'Última voz:': 'Last voice:',
+	'Señal:': 'Signal:',
+	'Desvío:': 'Offset:',
+	'voz': 'voice',
+	'sin voz': 'no voice',
+	'cifrado': 'encrypted',
+	'sin cifrar': 'not encrypted',
+	'voz · sin cifrar': 'voice · not encrypted',
+	'sin voz · sin cifrar': 'no voice · not encrypted',
+	'voz ·': 'voice ·',
+	'sin voz ·': 'no voice ·',
+	'ahora': 'now',
+	// panel ISM: lo que ya estaba escrito en español antes de pulsar el botón
+	'Pila': 'Battery',
+	'bien': 'OK',
+	'baja': 'low',
+	'Temperatura': 'Temperature',
+	'Humedad': 'Humidity',
+	'Humedad del suelo': 'Soil moisture',
+	'Viento medio': 'Average wind',
+	'Racha de viento': 'Wind gust',
+	'Dirección del viento': 'Wind direction',
+	'Lluvia': 'Rain',
+	'Intensidad de lluvia': 'Rain rate',
+	'Contador de lluvia': 'Rain counter',
+	'Presión': 'Pressure',
+	'Índice UV': 'UV index',
+	'Luz': 'Light',
+	'Radiación solar': 'Solar radiation',
+	'Condensador': 'Capacitor',
+	'Célula solar': 'Solar cell',
+	'Señal/ruido': 'Signal/noise',
+	'Canal': 'Channel',
+	// doble receptor
+	'Doble receptor: pantalla dividida MAIN / SUB (otra vez: volver al receptor normal)': 'Dual receiver: split screen MAIN / SUB (again: back to the normal receiver)',
+	'Disposición: ⇆ un receptor a cada lado · ⇅ uno encima del otro (más ancho de cascada)': 'Layout: ⇆ receivers side by side · ⇅ one above the other (wider waterfall)',
+	'Altavoz izquierdo: con o sin sonido de este receptor': 'Left speaker: with or without sound from this receiver',
+	'Altavoz derecho: con o sin sonido de este receptor': 'Right speaker: with or without sound from this receiver',
+	'Balance: centro': 'Balance: centre',
+	// varios
+	'Clic: activar o desactivar\nClic derecho: elegir cuánto zoom': 'Click: turn on or off\nRight-click: choose how much zoom',
+	'Cuánto zoom': 'How much zoom',
+	'Usuario Conectado': 'User connected',
+	'Usuario Desconectado': 'User disconnected',
+	'Conectado.': 'Connected.',
+	'Desconectado.': 'Disconnected.',
+	'DW: sin conexión': 'DW: no connection',
+	'Este receptor es de EA7CL': 'This receiver belongs to EA7CL',
+	'Se está mostrando dentro de otra página sin permiso. Ábrelo en su dirección original:': 'It is being shown inside another page without permission. Open it at its original address:'
+};
+
+Plugins.idioma_ea7cl.REGLAS_SOLO_EN = [
+	[/^([\d.,]+) únicos · (\d+) países$/, '$1 unique · $2 countries'],
+	[/^(.+)▶ Clicka aquí\s+🔻 para ver más ◀(.*)$/, '$1▶ Click here 🔻 to see more ◀$2'],
+	[/^Idioma: (.+)$/, 'Language: $1'],
+	[/^Navegador desconocido(.*)$/, 'Unknown browser$1'],
+	[/^(\d+) de (\d+)$/, '$1 of $2'],
+	[/^órbitas actualizadas a las (.+)$/, 'orbits updated at $1'],
+	[/^próxima actualización después de las (.+)$/, 'next update after $1'],
+	[/^(.+), (\d+) msnm$/, '$1, $2 m a.s.l.'],
+	[/^(\d+) más; escribe más letras para afinar\.$/, '$1 more; type more letters to narrow it down.'],
+	[/^N  estrecho(.*)$/, 'N  narrow$1'],
+	[/^W  ancho(.*)$/, 'W  wide$1'],
+	[/^Filtro(  ·  .+)?$/, 'Filter$1'],
+	[/^Ensanchar(\s+\(.+\))$/, 'Widen$1'],
+	[/^Estrechar(\s+\(.+\))$/, 'Narrow$1'],
+	[/^(.+): ancho fijo, sin filtro ajustable$/, '$1: fixed width, no adjustable filter'],
+	[/^Reconectando en (.+) s$/, 'Reconnecting in $1 s'],
+	[/^País desconocido(.*)$/, 'Unknown country$1'],
+	[/^Con voz \((TN \d) en tetrarx\)$/, 'Voice ($1 in tetrarx)'],
+	[/^Sin voz \((TN \d) en tetrarx\)$/, 'No voice ($1 in tetrarx)'],
+	[/^(\S+) · zona \(LA\) (.+)$/, '$1 · area (LA) $2'],
+	[/^hace (.+) s$/, '$1 s ago'],
+	[/^(.+ dB) · ojo (.+ %)$/, '$1 · eye $2'],
+	[/^Sin Doppler: el receptor no llegó a la frecuencia$/, 'No Doppler: the receiver did not reach the frequency'],
+	[/^Sin Doppler: el receptor no llegó a (.+)$/, 'No Doppler: the receiver did not reach $1'],
+	[/^Sin Doppler: no hay datos de CelesTrak(.*)$/, 'No Doppler: no data from CelesTrak$1'],
+	[/^(.+): esperando a que llegue el receptor\.\.\.$/, '$1: waiting for the receiver to get there...'],
+	[/^(.+): no está en la lista de SAT; sintoniza a mano y pulsa TRACK$/, '$1: not in the SAT list; tune by hand and press TRACK'],
+	[/^Doppler( MAIN)?: siguiendo (.+) ·  SUB: siguiendo (.+)$/, 'Doppler$1: tracking $2 · SUB: tracking $3'],
+	[/^Doppler( MAIN| SUB)?: siguiendo (.+)$/, 'Doppler$1: tracking $2'],
+	[/^rig skin (.+) lista, clic para recargar$/, 'rig skin $1 ready, click to reload'],
+	[/^Tienes la (.+); en el servidor está la (.+)$/, 'You have $1; the server has $2'],
+	// rumbos del viento del panel ISM: O = oeste
+	[/^(\d+° \()(O|SO|NO)\)$/, function (_, a, b) { return a + b.replace('O', 'W') + ')'; }],
+	// fecha del letrero: 31-dic-2026
+	[/^(\d{1,2}-)(ene|abr|ago|dic)(-\d{4}(?: .*)?)$/, function (_, a, m, b) { return a + { ene: 'jan', abr: 'apr', ago: 'aug', dic: 'dec' }[m] + b; }],
+	// doble receptor
+	[/^Altavoz (izquierdo|derecho): con o sin sonido de este receptor · Balance: (.+?) \(rueda del ratón encima de L o R para moverlo, doble clic para el centro\)$/,
+		function (_, l, b) { return (l === 'derecho' ? 'Right' : 'Left') + ' speaker: with or without sound from this receiver · Balance: ' + b.replace('centro', 'centre') + ' (mouse wheel over L or R to move it, double-click for the centre)'; }],
+	[/^No disponible: es el mismo SDR que está usando el (\S+) \(le cambiaría la banda\)\. El perfil del \S+ sí se puede elegir\.$/, 'Not available: it is the same SDR the $1 is using (it would change its band). The profile of the $1 can be chosen.'],
+	[/^Pulsa una fila para sintonizarla en el (\S+) \(el receptor marcado; se marca pulsando en su cascada o en su panel\)\.$/, 'Click a row to tune it on the $1 (the selected receiver; select it by clicking on its waterfall or panel).'],
+	[/^(.+) MHz: el perfil que la tiene(.*) es del mismo SDR que usa el (\S+) \(le cambiaría la banda\)\. No se cambia el (\S+)\.$/, '$1 MHz: the profile that covers it$2 belongs to the same SDR the $3 is using (it would change its band). The $4 is not changed.'],
+	[/^(.+) MHz está fuera de la banda del (\S+)\. Para ir allí habría que mover el SDR, y es el mismo que usa el (\S+) \(le cambiaría la banda\)\. Pon antes en el \S+ un perfil de esa banda\.$/, '$1 MHz is outside the band of the $2. Going there would move the SDR, and it is the same one the $3 is using (it would change its band). First choose a profile of that band on the $2.'],
+	[/^No se sintoniza en el (.+?): ese perfil es del mismo SDR que está usando el (.+) \(le cambiaría la banda\)\.$/, 'Not tuned on the $1: that profile belongs to the same SDR the $2 is using (it would change its band).']
+];
+
+// Trozos de los textos largos: la descripción del receptor (se escribe en Ajustes)
+// y la ayuda del letrero del tiempo. Lo que no coincida se queda como esté.
+Plugins.idioma_ea7cl.TROZOS_EN = [
+	['23 Dips.', '23 devices:'],
+	['Cúbica 10e VHF', '10-el. VHF quad'],
+	['Cúbica 12e UHF', '12-el. UHF quad'],
+	['Dipole 1090 Mhz', '1090 MHz dipole'],
+	['Doble Bazooka', 'Double Bazooka'],
+	['Todos los perfiles marcados con circulito de color son multiusuario con receptor exclusivo dedicado a esa banda (no cambiaran de banda, si otro usuario clika en otro receptor), el resto de perfiles del receptor (🔻) pueden ser cambiados a otra banda, si un usuario elige otro segmento dependiente de ese mismo receptor.',
+		'All profiles marked with a coloured circle are multi-user, with a receiver dedicated to that band (they will not change band if another user clicks on another receiver); the other profiles (🔻) can be moved to another band if a user chooses another segment of that same receiver.'],
+	['Es posible hacer clic con el botón derecho del ratón en el botón SQ (Squelch), y poder "escanear" sus favoritos azules o amarillos.',
+		'You can right-click the SQ (Squelch) button to scan your blue or yellow bookmarks.'],
+	['Este sdr se mantiene vivo continuamente.', 'This SDR is always on.'],
+	['Se agradece comentarios através de Telegram o mi e-mail con vuestra impresión sobre este SDR.', 'Comments about this SDR are welcome by Telegram or e-mail.'],
+	// la misma descripción en la Raspberry de pruebas
+	['Antena 🟤 Interior', 'Antenna 🟤 Indoor'],
+	['Los perfiles marcados con circulito de color son multiusuario con receptor exclusivo dedicado a esa banda (no cambiaran de banda, si otro usuario clika en otro receptor).',
+		'The profiles marked with a coloured circle are multi-user, with a receiver dedicated to that band (they will not change band if another user clicks on another receiver).'],
+	['Se agradece comentarios através de Telegram o mi e-mail con vuestra opinión sobre este SDR.', 'Comments about this SDR are welcome by Telegram or e-mail.'],
+	['hora local', 'local time'],
+	['(pulsa para dejarlo quieto)', '(click to stop it)'],
+	['(pulsa para ponerlo en movimiento)', '(click to make it move)']
+];
+
+Plugins.idioma_ea7cl._vuelta = new Map();   // texto en inglés -> el español que había
+
+// «España» -> «Spain», solo o dentro de «Málaga, España», «España · Málaga», «(España)»
+Plugins.idioma_ea7cl._pais = function (s) {
+	if (!this._paises) {
+		var P = this._paises = new Map();
+		try {
+			var a = new Intl.DisplayNames(['es'], { type: 'region' }), b = new Intl.DisplayNames(['en'], { type: 'region' });
+			for (var i = 65; i < 91; i++) for (var j = 65; j < 91; j++) {
+				var c = String.fromCharCode(i, j), n = a.of(c), e = b.of(c);
+				if (n && n !== c && n !== e) P.set(n, e);
+			}
+		} catch (x) { /* navegador antiguo: los países se quedan en español */ }
+	}
+	if (this._paises.has(s)) return this._paises.get(s);
+	var m = /^(.+, |\()([^,()×]+?)(\)| ×\d+)?$/.exec(s);
+	if (m && this._paises.has(m[2])) return m[1] + this._paises.get(m[2]) + (m[3] || '');
+	m = /^([^·]+?)( · .+)$/.exec(s);
+	return m && this._paises.has(m[1]) ? this._paises.get(m[1]) + m[2] : null;
+};
+
+Plugins.idioma_ea7cl._apuntar = function (en, es) {
+	if (en === es) return;
+	if (this._vuelta.size > 3000) this._vuelta.delete(this._vuelta.keys().next().value);
+	this._vuelta.set(en, es);
+};
+
+Plugins.idioma_ea7cl._soloEn = function (s) {
+	var r = null, R = this.REGLAS_SOLO_EN;
+	if (Object.prototype.hasOwnProperty.call(this.SOLO_EN, s)) r = this.SOLO_EN[s];
+	for (var i = 0; r === null && i < R.length; i++) if (R[i][0].test(s)) r = s.replace(R[i][0], R[i][1]);
+	if (r === null) r = this._pais(s);
+	if (r !== null) this._apuntar(r, s);
+	return r;
+};
+
+// descripción del receptor y ayuda del letrero del tiempo (varias frases en un solo texto)
+Plugins.idioma_ea7cl._largo = function (s) {
+	if (this.lang === 'es') return this._vuelta.has(s) ? this._vuelta.get(s) : null;
+	if (s.length < 300 && s.indexOf('•') < 0) return null;
+	var self = this, r = s;
+	this.TROZOS_EN.forEach(function (t) { r = r.split(t[0]).join(t[1]); });
+	if (s.indexOf('•') >= 0) r = r.split(/(•|\n| · | \()/).reduce(function (o, t) {
+		// los paréntesis van con su apertura: «(máx 16,6 / mín 13,2)»
+		if (o.abre) { t = '(' + t; o.abre = false; }
+		if (t === ' (') { o.abre = true; o.t += ' '; return o; }
+		o.t += self.traducir(t) || t;
+		return o;
+	}, { t: '', abre: false }).t;
+	if (r === s) return null;
+	this._apuntar(r, s);
+	return r;
+};
+
 Plugins.idioma_ea7cl._preparar = function () {
 	var es = new Map(), en = new Map();
 	this.PARES.forEach(function (p) {
@@ -490,19 +749,23 @@ Plugins.idioma_ea7cl._preparar = function () {
 };
 
 Plugins.idioma_ea7cl._buscar = function (s) {
+	if (this.lang === 'es' && this._vuelta.has(s)) return this._vuelta.get(s);
 	var m = this._mapa[this.lang].get(s);
 	if (m !== undefined) return m;
 	var reglas = this._reglas[this.lang];
 	for (var i = 0; i < reglas.length; i++) {
 		if (reglas[i][0].test(s)) return s.replace(reglas[i][0], reglas[i][1]);
 	}
-	return null;
+	return this.lang === 'en' ? this._soloEn(s) : null;
 };
 
 Plugins.idioma_ea7cl.traducir = function (texto) {
-	if (!texto || texto.length > 300) return null;
+	if (!texto) return null;
 	var limpio = texto.trim();
 	if (!limpio || !/[A-Za-zÀ-ÿ]/.test(limpio)) return null;
+	var largo = this._largo(limpio);
+	if (largo !== null) return texto.split(limpio).join(largo);
+	if (texto.length > 300) return null;
 	var nuevo = this._buscar(limpio);
 	// algunas cabeceras llevan espacios duros (&nbsp;)
 	if (nuevo === null && limpio.indexOf(' ') >= 0) nuevo = this._buscar(limpio.replace(/ /g, ' '));
@@ -523,17 +786,38 @@ Plugins.idioma_ea7cl._fuera = function (nodo) {
 	return !el || (el.closest && el.closest(this.EXCLUIR)) || (el.closest && el.closest('.idioma-ea7cl-boton'));
 };
 
+// 0.8: cada texto recuerda el que tenía antes de pasar al inglés, porque dos textos
+// distintos pueden ser el mismo en inglés («TODOS» y «TODAS» son «ALL»).
+Plugins.idioma_ea7cl._antes = new WeakMap();   // nodo -> { dónde: [inglés, el que había] }
+Plugins.idioma_ea7cl._cambio = function (nodo, donde, valor) {
+	var a = this._antes.get(nodo), nuevo;
+	if (this.lang === 'es' && a && a[donde] && a[donde][0] === valor) return a[donde][1];
+	nuevo = this.traducir(valor);
+	if (this.lang === 'en' && nuevo !== null) {
+		if (!a) this._antes.set(nodo, a = {});
+		a[donde] = [nuevo, valor];
+	}
+	return nuevo;
+};
+
+// ayudas que están entre los marcadores o en la lista de perfiles, donde no se traduce nada más
+Plugins.idioma_ea7cl.AYUDAS = new RegExp('^(Bajar sintonía|Subir sintonía|Tune down|Tune up|Clic derecho: incluir o quitar del escaneo|' +
+	'Right-click: include in or remove from the scan|No disponible: es el mismo SDR .*|Not available: it is the same SDR .*)$');
+
 Plugins.idioma_ea7cl._texto = function (nodo) {
-	var nuevo = this.traducir(nodo.nodeValue);
-	if (nuevo !== null && !this._fuera(nodo)) nodo.nodeValue = nuevo;
+	if (this._fuera(nodo)) return;
+	var nuevo = this._cambio(nodo, 'texto', nodo.nodeValue);
+	if (nuevo !== null) nodo.nodeValue = nuevo;
 };
 
 Plugins.idioma_ea7cl._atributos = function (el) {
 	var self = this;
 	['title', 'placeholder', 'aria-label'].forEach(function (a) {
 		if (!el.hasAttribute || !el.hasAttribute(a)) return;
-		var nuevo = self.traducir(el.getAttribute(a));
-		if (nuevo !== null && !self._fuera(el)) el.setAttribute(a, nuevo);
+		var valor = el.getAttribute(a);
+		if (self._fuera(el) && !self.AYUDAS.test(valor)) return;
+		var nuevo = self._cambio(el, a, valor);
+		if (nuevo !== null && nuevo !== valor) el.setAttribute(a, nuevo);
 	});
 	// el título de un dibujo SVG (logo de la cabecera) es un <title> con texto
 };
@@ -577,6 +861,20 @@ Plugins.idioma_ea7cl.aplicar = function (lang) {
 			var p = marcos[i].contentWindow.Plugins;
 			if (p && p.idioma_ea7cl && p.idioma_ea7cl.aplicar && p.idioma_ea7cl.lang !== this.lang) p.idioma_ea7cl.aplicar(this.lang);
 		} catch (e) {}
+	}
+	this._portal();
+};
+
+// 0.8: el doble receptor lleva la ventana DSP del SUB a un marco aparte sin plugins
+// (drx-portal): lo traduce y lo vigila la página principal.
+Plugins.idioma_ea7cl._portal = function () {
+	var f = document.getElementById('drx-portal'), b = null;
+	try { b = f && f.contentDocument && f.contentDocument.body; } catch (e) {}
+	if (!b) return;
+	try { this._recorrer(b); } catch (e) {}
+	if (this._obs && this._obsPortal !== b) {
+		this._obsPortal = b;
+		this._obs.observe(b, this._QUE);
 	}
 };
 
@@ -687,14 +985,18 @@ Plugins.idioma_ea7cl.init = function () {
 				try {
 					if (c.type === 'characterData') self._texto(c.target);
 					else if (c.type === 'attributes') self._atributos(c.target);
-					else for (var j = 0; j < c.addedNodes.length; j++) self._recorrer(c.addedNodes[j]);
+					else for (var j = 0; j < c.addedNodes.length; j++) {
+						if (c.addedNodes[j].id === 'drx-portal') setTimeout(function () { self._portal(); }, 1500);
+						self._recorrer(c.addedNodes[j]);
+					}
 				} catch (e) { /* la traducción nunca debe estorbar */ }
 			}
 		});
-		this._obs.observe(document.body, {
+		this._QUE = {
 			subtree: true, childList: true, characterData: true,
 			attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label']
-		});
+		};
+		this._obs.observe(document.body, this._QUE);
 	}
 	this.aplicar(this.lang);
 	return true;

@@ -1,5 +1,12 @@
 # Historial de idioma_ea7cl
 
+## v0.8 — 01-ene-2027
+- El modo inglés traduce también lo que los plugins escriben en español: cabecera desplegable, tarjeta de conexión, contador, MEM, FIL, SHIFT, estéreo, órbitas, Doppler, DX, LST, panel TETRA, panel ISM ya escrito, doble receptor y nombres de países (`SOLO_EN`, `REGLAS_SOLO_EN`, `TROZOS_EN`, `_pais`).
+- Traduce por frases la descripción del receptor. Si se cambia en Ajustes, la frase nueva sale en español hasta añadirla a `TROZOS_EN`.
+- Cada texto recuerda el español que tenía: al volver queda idéntico. El modo español no cambia.
+- En DUAL traduce también la ventana DSP del SUB, que vive en el marco `drx-portal`.
+- Probado en la Pi (normal y DUAL) y en el Ubuntu (normal). Instalado en los dos.
+
 ## v0.7 — 31-dic-2026
 - Lluvia del año de meteo_letrero 0.8 en inglés: «(year 327,2 mm)». Con el letrero quieto, «Lluvia» ya sale como «Rain».
 

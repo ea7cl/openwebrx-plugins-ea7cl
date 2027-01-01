@@ -1,6 +1,6 @@
 # idioma_ea7cl — web en español con botón ES/EN (EA7CL)
 
-Plugin de receptor para OpenWebRX+, versión **0.7**. Instalado en el servidor `openwebrx` el 31-dic-2026,
+Plugin de receptor para OpenWebRX+, versión **0.8**. Instalado en el servidor `openwebrx` el 01-ene-2027,
 idéntico al de este repositorio.
 
 ## Qué hace
@@ -29,6 +29,7 @@ con parte variable (`REGLAS`). Así no toca nombres de marcadores, perfiles, spo
 - La tabla del modo inglés se sacó comparando las páginas traducidas del servidor (index.html,
   openwebrx.js, ProgressBar.js…) con las del paquete original 1.2.133.
 - No se puede traducir lo dibujado dentro de un gráfico (cascada, medidores).
+- Un texto español nuevo en cualquier plugin hay que añadirlo a `SOLO_EN` para que cambie en inglés.
 - No cubre las páginas de Ajustes (`/settings`) ni el mapa (`/map`).
 - `BOTON = 'arriba'` (cabecera) o `'columna'` (con LST, DOP, MEM). Para probar la otra sin cambiar el
   archivo: `?boton=columna` en la dirección.
